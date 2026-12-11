@@ -75,13 +75,23 @@ The launcher only reads `enabled` and `idleMinutes` from the settings.
 
 ### Web page (`web/screensaver.js`)
 
-Sections in order: math helpers, `ANIMALS` (unchanged from the extension),
-bridge + settings, EN/FR text (`STRINGS`), rendering and simulation (from the
-extension), clock, saver mode, animal picker, settings panel, boot.
+Sections in order: math helpers, `ANIMALS` (the original 7 unchanged, then
+dragons, owls, bats, shoal, wolves and bears from the user's modified
+extension) and their drawing helpers, bridge + settings, EN/FR text
+(`STRINGS`), rendering and simulation, clock, saver mode, animal picker,
+settings panel, boot.
 
-- Keep the 7 animals and their drawing code intact: that was the starting
-  requirement. Adding an animal = an entry in `ANIMALS` plus its text in
-  `STRINGS.fr.animals`.
+The rendering and simulation section is copied from the modified extension
+(`../ascii-animals-extension/newtab.js`, from `const world` to `frame`), minus
+its `switchAnimal`, plus `showHint()`/`hideHint()` calls and the crab beach
+in `SCENES`. It holds the scenery (`SCENES`, one per animal, toggled by
+`settings.scenery`), the day/night tint (`updateLight`, called from
+`updateClock`, toggled by `settings.daylight`), and the blurred animals: in
+front on the `#bokeh` canvas, or far behind (`backBokeh`) in `drawFarLayer`.
+
+- Keep the original 7 animals and their drawing code intact: that was the
+  starting requirement. Adding an animal = an entry in `ANIMALS`, its text in
+  `STRINGS.fr.animals`, and a scene in `SCENES`.
 - The mode is set on `<html data-mode>`. The CSS hides all UI unless the mode
   is `settings`, so it never flashes on the screensaver.
 - All visible text goes through `t(key)` and exists in both `en` and `fr`.
