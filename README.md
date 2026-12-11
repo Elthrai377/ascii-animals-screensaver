@@ -13,8 +13,15 @@ developed by [Pawan-webdeveloper](https://github.com/Pawan-webdeveloper) and
 released under the MIT License.
 
 The seven animations of the original extension (butterflies, koi, jellyfish,
-dragonflies, frogs, cranes and crabs) are included without modification. The
-search bar has been removed and the clock has been enlarged.
+dragonflies, frogs, cranes and crabs) are included without modification. Six
+animals were added later from a modified version of the extension: dragons,
+owls, bats, shoals of small fish, wolves and bears. The search bar has been
+removed and the clock has been enlarged.
+
+Each animal is shown in its own ASCII setting, such as a meadow, a pond, a beach,
+mountains, a cave or a forest. Colours follow the time of day, and blurred
+animals add depth to the scene. Both the scenery and the colour changes can be turned
+off.
 
 ## Compatibility
 
@@ -50,7 +57,8 @@ The **ASCII Animals Screensaver** application lets you configure:
 - the idle delay before the screensaver appears;
 - the animal displayed, or a random choice, and how often it changes;
 - the language (English or French) and the time format (12-hour or 24-hour);
-- the appearance and movement of the animals.
+- the appearance and movement of the animals, the scenery, and whether the
+  colours follow the time of day.
 
 ## Notes
 
