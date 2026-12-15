@@ -75,23 +75,33 @@ The launcher only reads `enabled` and `idleMinutes` from the settings.
 
 ### Web page (`web/screensaver.js`)
 
-Sections in order: math helpers, `ANIMALS` (the original 7 unchanged, then
-dragons, owls, bats, shoal, wolves and bears from the user's modified
-extension) and their drawing helpers, bridge + settings, EN/FR text
-(`STRINGS`), rendering and simulation, clock, saver mode, animal picker,
-settings panel, boot.
+Sections in order: math helpers, `ANIMALS` (nine animals copied from the
+extension's redesigned set: butterflies, koi, jellyfish, dragonflies, frogs,
+cranes, dragons, bats and shoal/Fish) and their interaction helpers, bridge +
+settings, EN/FR text (`STRINGS`), rendering and simulation, light and scenery,
+clock, saver mode, animal picker, settings panel, boot.
 
-The rendering and simulation section is copied from the modified extension
-(`../ascii-animals-extension/newtab.js`, from `const world` to `frame`), minus
-its `switchAnimal`, plus `showHint()`/`hideHint()` calls and the crab beach
-in `SCENES`. It holds the scenery (`SCENES`, one per animal, toggled by
-`settings.scenery`), the day/night tint (`updateLight`, called from
-`updateClock`, toggled by `settings.daylight`), and the blurred animals: in
-front on the `#bokeh` canvas, or far behind (`backBokeh`) in `drawFarLayer`.
+The animals, rendering, simulation, light and scenery sections are copied from
+the extension (`../ascii-animals-extension/newtab.js`, from `const ANIMALS` to
+the end of `frame`), minus its `switchAnimal` and extension-only UI, plus the
+screensaver's `showHint()`/`hideHint()` calls, dark background, host bridge and
+clock/settings. The rendering section holds the scenery (`SCENES`, one per
+animal, toggled by `settings.scenery`), the day/night tint (`updateLight`,
+called from `updateClock`, toggled by `settings.daylight`), and the blurred
+animals: in front on the `#bokeh` canvas, or far behind (`backBokeh`) in
+`drawFarLayer`. Clicks reach the animals through their `onTap`, `steer`,
+`tick`, `under`, `over` and `reset` hooks.
 
-- Keep the original 7 animals and their drawing code intact: that was the
-  starting requirement. Adding an animal = an entry in `ANIMALS`, its text in
-  `STRINGS.fr.animals`, and a scene in `SCENES`.
+- The animal design is the extension's current one, not the original 7.
+  Replacing it again means copying the `ANIMALS`/helpers block from
+  `../ascii-animals-extension/newtab.js` and updating the French text and hints.
+  Adding an animal = an entry in `ANIMALS` (with `hint`), its text in
+  `STRINGS.fr.animals`, a scene in `SCENES`, and a `reset()` hook if it owns
+  interaction state.
+- `TUNE_VERSION` (2) discards direction/spread values saved for the old
+  drawings, as in the extension.
+- The screensaver keeps its own dark background (`BG = [13, 16, 22]`), glass UI
+  and clock; those are not copied from the extension.
 - The mode is set on `<html data-mode>`. The CSS hides all UI unless the mode
   is `settings`, so it never flashes on the screensaver.
 - All visible text goes through `t(key)` and exists in both `en` and `fr`.

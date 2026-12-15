@@ -96,576 +96,1197 @@ const ANIMALS = [
   {
     id: "butterflies",
     label: "Butterfly",
-    swatch: [50, 135, 255],
-    radius: 10,
-    count: 14,
-    speed: 5.2,
-    turn: 3.2,
-    phaseRate: 9,
+    hint: "Click to grow a flower for the butterflies",
+    swatch: [96, 160, 255],
+    scale: 1.15,
+    radius: 11,
+    count: 12,
+    speed: 2.4,
+    turn: 1.5,
+    phaseRate: 4.6,
     mode: "flow",
-    hoverShy: true,
-    hint: "Tap to scatter the butterflies",
     direction: 30,
-    spread: 0.3,
-    trail: { chars: ".'`·", color: [90, 150, 255], life: 1.1, at: [[-4, 0]] },
+    spread: 0.35,
+    trail: { chars: ".·'", color: [150, 190, 255], life: 1.4, at: [[-4, 0]] },
     variants: [
-      { wing: [50, 135, 255], inner: [24, 64, 170], edge: [12, 22, 56] },
-      { wing: [92, 176, 255], inner: [38, 92, 200], edge: [16, 30, 70] },
-      { wing: [42, 96, 236], inner: [20, 46, 140], edge: [10, 15, 46] },
+      { wing: [104, 168, 255], deep: [62, 110, 230], spot: [236, 244, 255], body: [40, 46, 84] },
+      { wing: [190, 156, 255], deep: [132, 98, 228], spot: [248, 238, 255], body: [52, 40, 84] },
+      { wing: [255, 176, 150], deep: [236, 118, 112], spot: [255, 244, 230], body: [76, 44, 46] },
+      { wing: [255, 220, 120], deep: [238, 168, 64], spot: [255, 250, 226], body: [80, 58, 34] },
+      { wing: [130, 222, 196], deep: [66, 170, 150], spot: [236, 255, 248], body: [34, 66, 60] },
     ],
-    prep(e) {
+    prep(e, sway, t) {
+      if (e.perch) {
+        // resting on a flower: the wings open and close, slowly
+        const c = 0.5 + 0.5 * Math.cos(t * 1.3 + e.seed);
+        e.f = 0.22 + 0.78 * c * c;
+        return;
+      }
+      // flutter, then glide with the wings held open for a moment
+      const glide = clamp(vnoise(t * 0.35, e.seed * 0.01, e.seed) * 2.2 - 1.05, 0, 1);
       const c = 0.5 + 0.5 * Math.cos(e.phase);
-      e.f = 0.14 + 0.86 * Math.pow(c, 0.75);
+      e.f = lerp(0.2 + 0.8 * Math.pow(c, 0.8), 0.92, glide);
+      e.speedMod = 0.75 + 0.35 * c;
     },
     wobble(e, t) {
-      return 0.55 * Math.sin(t * 1.7 + e.seed * 5) + 0.25 * Math.sin(t * 3.3 + e.seed);
+      return 0.5 * Math.sin(t * 0.9 + e.seed * 5) + 0.2 * Math.sin(t * 2.1 + e.seed);
     },
     sample(u, v, e) {
       const av = Math.abs(v);
       const P = e.pal;
-      if (ell(u, v, 5.0, 0, 1.15, 1.0) < 1) return hit([30, 40, 72]);
-      if (av < 0.7 && u > -5.2 && u < 4.4) return hit([38, 50, 88]);
-      if (u > 5.8 && u < 9.3) {
-        const cv = 0.45 + (u - 5.8) * 0.5;
-        if (Math.abs(av - cv) < 0.5) return glyph(u > 8.4 ? "o" : ".", [150, 180, 240], 0.9);
+      // head, body and antennae
+      if (ell(u, v, 3.6, 0, 1.0, 0.95) < 1) return hit(P.body, 1, 0, 1.15);
+      if (ell(u, v, -0.6, 0, 4.0, 0.62) < 1) return hit(P.body);
+      if (u > 4.5 && u < 6.9) {
+        const cv = 0.35 + (u - 4.5) * 0.5;
+        if (Math.abs(av - cv) < 0.4) return glyph(u > 6.2 ? "°" : "'", mix(P.body, WHITE, 0.6), 0.85);
       }
-      if (av < 0.6) return false;
-      const w = (av - 0.6) / e.f;
-      const d1 = sq((u - 0.8 - 0.42 * w) / 3.7) + sq((w - 4.4) / 4.7);
-      const d2 = sq((u + 3.1 + 0.15 * w) / 3.1) + sq((w - 3.3) / 3.7);
+      if (av < 0.55) return false;
+      // wings: a big rounded forewing and a smaller hindwing on each side,
+      // drawn narrower as they fold up
+      const w = (av - 0.55) / e.f;
+      const d1 = ell(u - 0.25 * w, w, 1.3, 4.0, 3.3, 4.1);
+      const d2 = ell(u + 0.1 * w, w, -2.6, 2.9, 2.6, 3.0);
       const d = Math.min(d1, d2);
       if (d >= 1) return false;
-      const shade = 0.58 + 0.42 * e.f;
-      if (d > 0.7) {
-        if (vnoise(u * 1.1 + 3, w * 1.1, e.seed) > 0.7) return hit(WHITE, 1, 0, shade);
-        return hit(P.edge, 1, 0, shade);
+      const shade = 0.6 + 0.4 * e.f;
+      if (d1 < 1 && ell(u - 0.25 * w, w, 2.0, 5.5, 0.85, 0.85) < 1) return hit(P.spot, 1, 0, shade);
+      if (d > 0.74) return hit(P.deep, 1, 0, shade * 0.9);
+      const c = w < 1.6 ? P.deep : P.wing;
+      return hit(c, 1, 0.06, shade);
+    },
+    // tap: a flower opens there, and the nearest butterflies come to rest on it
+    onTap(x, y, t) {
+      const free = liveAnimals().filter((e) => !e.flower);
+      free.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+      // a petal colour that stands apart from the first visitor's wings
+      const wing = free.length ? free[0].pal.wing : WHITE;
+      const dist = (c) => Math.hypot(c[0] - wing[0], c[1] - wing[1], c[2] - wing[2]);
+      const c = FLOWER_COLOURS.slice().sort((a, b) => dist(b) - dist(a))[(Math.random() * 2) | 0];
+      const fl = { x, y, born: t, life: rand(17, 21), c, seed: (Math.random() * 1e6) | 0, spin: rand(0, TAU), bend: rand(-2.5, 2.5), leaves: [{ at: rand(0.2, 0.35), side: -1 }, { at: rand(0.45, 0.6), side: 1 }, { at: rand(0.7, 0.8), side: -1 }] };
+      flowers.push(fl);
+      if (flowers.length > 3) flowers.shift().life = 0;
+      const want = Math.min(free.length, 1 + ((Math.random() * 2.2) | 0));
+      for (let n = 0; n < want; n++) {
+        const e = free[n];
+        e.flower = fl;
+        e.perch = null;
+        e.spot = n === 0 ? [0, 0] : [rand(-1, 1) * 1.6, rand(-1, 1) * 1.6];
+        e.arriveBy = t + 0.9 + n * 0.8;
       }
-      const c = w < 1.3 ? P.inner : mix(P.inner, P.wing, clamp((w - 1.3) / 2.4, 0, 1));
-      return hit(c, 1, 0.35, shade);
+    },
+    steer(e, t, dt) {
+      const fl = e.flower;
+      if (!fl) return false;
+      const gone = t - fl.born > fl.life - 1.6 || fl.life === 0;
+      if (e.perch && (gone || t > e.perch.until)) {
+        // off again, with a little hop up and away
+        e.flower = null;
+        e.perch = null;
+        e.heading = rand(0, TAU);
+        e.scared = 0.5;
+        e.scareX = Math.cos(e.heading);
+        e.scareY = Math.sin(e.heading);
+        return false;
+      }
+      const k = scaleFor(e) * R.cell;
+      const tx = fl.x + e.spot[0] * k;
+      const ty = fl.y + e.spot[1] * k;
+      if (e.perch) {
+        // now and then a speck of pollen floats up
+        if (Math.random() < dt * 1.2) spark(tx + rand(-2, 2) * k, ty + rand(-2, 2) * k, { vy: -rand(6, 12) * R.dpr, wob: 6 * R.dpr, life: rand(1.6, 2.6), ch: pick(["·", "*", "."]), c: FLOWER_HEART, a: 0.8 });
+        e.x = lerp(e.x, tx, Math.min(1, dt * 4));
+        e.y = lerp(e.y, ty, Math.min(1, dt * 4));
+        e.heading += angleDiff(e.perch.heading, e.heading) * Math.min(1, dt * 3);
+        return HELD;
+      }
+      if (gone) {
+        e.flower = null;
+        return false;
+      }
+      const dx = tx - e.x;
+      const dy = ty - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < 0.6 * k && t > fl.born + flowerGrowTime(fl) + 0.6) {
+        e.perch = { until: t + rand(5, 9), heading: e.heading + rand(-0.5, 0.5) };
+        return HELD;
+      }
+      // flutter over on a gentle curve, then settle, slowing down
+      const ang = Math.atan2(dy, dx);
+      e.heading += clamp(angleDiff(ang, e.heading), -3 * dt, 3 * dt);
+      const v = clamp(d * 0.9, 1.2 * k, 7 * k) * dt;
+      const along = d < 6 * k ? ang : e.heading;
+      e.x += Math.cos(along) * Math.min(v, d);
+      e.y += Math.sin(along) * Math.min(v, d);
+      return HELD;
+    },
+    under(t) {
+      for (let q = flowers.length - 1; q >= 0; q--) {
+        const fl = flowers[q];
+        const age = t - fl.born;
+        if (age > fl.life || fl.life === 0) {
+          flowers.splice(q, 1);
+          continue;
+        }
+        drawFlower(fl, age);
+      }
+    },
+    reset() {
+      flowers.length = 0;
     },
   },
   {
     id: "koi",
     label: "Koi",
+    hint: "Click the water to feed the koi",
     swatch: [244, 196, 44],
-    radius: 13,
-    count: 12,
-    speed: 4.4,
-    turn: 1.1,
-    phaseRate: 5,
+    scale: 1.1,
+    radius: 15,
+    count: 10,
+    speed: 2.5,
+    turn: 0.75,
+    phaseRate: 3.2,
     mode: "wander",
     feeds: true,
-    hint: "Click the water to feed the koi",
-    retarget: [2.5, 6],
+    retarget: [3, 7],
     direction: 0,
     spread: 0.9,
-    trail: { chars: "~-~=", color: [150, 175, 210], life: 1.8, at: [[-10, 0]] },
+    trail: { chars: "~-~", color: [150, 175, 210], life: 2, at: [[-12, 0]] },
     variants: [
-      { base: [236, 232, 226], patch: [214, 48, 36], thr: 0.5 },
-      { base: [236, 232, 226], patch: [205, 45, 35], thr: 0.55, dark: [30, 30, 34] },
-      { base: [244, 196, 44], patch: [250, 150, 30], thr: 0.72 },
-      { base: [240, 118, 38], patch: [255, 172, 72], thr: 0.68 },
-      { base: [214, 220, 228], patch: [176, 186, 202], thr: 0.6 },
+      // kohaku
+      { base: [240, 238, 232], patch: [226, 64, 48], thr: 0.52 },
+      // sanke
+      { base: [240, 238, 232], patch: [220, 70, 52], thr: 0.56, dark: [36, 36, 42] },
+      // tancho: a single red crown
+      { base: [242, 240, 236], patch: [230, 52, 44], thr: 2, crown: true },
+      // yamabuki
+      { base: [250, 204, 70], patch: [255, 168, 50], thr: 0.66 },
+      // orenji
+      { base: [246, 132, 50], patch: [255, 186, 96], thr: 0.68 },
+      // platinum
+      { base: [214, 222, 232], patch: [186, 196, 212], thr: 0.62 },
     ],
-    prep(e, sway) {
-      e.amp = 1.3 * (0.35 + sway);
+    prep(e, sway, t) {
+      e.amp = 1.1 * (0.4 + sway);
+      e.fin = Math.sin(t * 2.4 + e.seed);
+      e.gulp = e.gulpAt !== undefined && t - e.gulpAt < 0.5 ? Math.sin(((t - e.gulpAt) / 0.5) * Math.PI) : 0;
     },
     sample(u, v, e) {
-      if (u < -12.6 || u > 8.4) return false;
+      if (u < -14.5 || u > 7.4) return false;
       const P = e.pal;
-      const tw = clamp((8 - u) / 20, 0, 1);
-      const vv = v - e.amp * Math.sin(e.phase - u * 0.34) * tw * tw * 1.6;
+      // the body bends in a travelling wave, more toward the tail
+      const tw = clamp((5 - u) / 18, 0, 1);
+      const vv = v - e.amp * Math.sin(e.phase - u * 0.3) * tw * tw * 1.7;
       const av = Math.abs(vv);
+      // chubby, round-headed body tapering to the tail
       let hw = 0;
-      if (u > 3.6) hw = 3.0 * Math.sqrt(Math.max(0, 1 - sq((u - 3.6) / 4.7)));
-      else if (u > -8) hw = 0.75 + 2.25 * Math.pow((u + 8) / 11.6, 1.25);
+      if (u > -1) hw = (3.05 + 0.25 * e.gulp) * Math.sqrt(Math.max(0, 1 - sq((u - 1.4) / 5.8)));
+      else if (u > -8.4) hw = 0.75 + 1.95 * Math.pow((u + 8.4) / 7.4, 1.25);
       if (av < hw) {
-        if (u > 5.5 && u < 6.9 && av > hw - 1.15 && av < hw - 0.2) return hit([22, 22, 26]);
-        const n = vnoise(u * 0.3 + e.seed * 7, vv * 0.42, e.seed);
-        let c = n > P.thr ? P.patch : P.base;
-        if (P.dark && vnoise(u * 0.45, vv * 0.5 + 9, e.seed + 3) > 0.68) c = P.dark;
-        const k = hw - av < 0.65 ? 0.78 : av < 0.5 ? 1.05 : 1;
-        return hit(c, 1, 0.2, k);
+        // eyes, set wide near the front
+        if (u > 4.3 && u < 5.1 && av > hw - 1.05 && av < hw - 0.3) return hit([26, 26, 34]);
+        let c = P.base;
+        if (P.crown) {
+          if (ell(u, vv, 2.4, 0, 1.25, 1.2) < 1) c = P.patch;
+        } else {
+          const n = vnoise(u * 0.2 + e.seed * 0.7, vv * 0.32 + 3, e.seed);
+          if (n > P.thr) c = P.patch;
+          if (P.dark && vnoise(u * 0.32 + 5, vv * 0.45 + 9, e.seed + 3) > 0.74) c = P.dark;
+        }
+        // rounded: lighter along the back, darker at the flanks
+        const edge = av / hw;
+        const k = edge > 0.82 ? 0.8 : edge < 0.3 ? 1.06 : 1;
+        return hit(c, 1, 0.06, k);
       }
-      const fin = mix(P.base, WHITE, 0.25);
-      if (u > 0.2 && u < 3.4 && ell(u + (av - hw) * 0.45, av, 1.6, hw + 1.1, 1.3, 1.3) < 1) return hit(fin, 0.55);
-      if (u <= -7.4) {
-        const t = -7.4 - u;
-        const fw = 0.55 + t * 0.72;
-        if (av < fw && !(t > 3.7 && av < (t - 3.7) * 1.1)) return hit(fin, 0.62);
+      const fin = mix(P.base, WHITE, 0.4);
+      // round pectoral fins, angled back and sculling slowly
+      if (u > -3.5 && u < 3.6 && av < 7) {
+        const ang = 0.95 + 0.22 * e.fin;
+        const x = av - 2.2;
+        const y = u - 1.4;
+        const fx = x * Math.cos(ang) - y * Math.sin(ang);
+        const fy = x * Math.sin(ang) + y * Math.cos(ang);
+        if (ell(fx, fy, 2.1, 0, 2.4, 1.3) < 1) return hit(fin, 0.62);
+      }
+      // a long, soft tail fin in two rounded lobes
+      if (u <= -7.6) {
+        const tt = -7.6 - u;
+        const fw = 0.6 + tt * 0.7;
+        const lobe = tt > 4.2 ? Math.sqrt(Math.max(0, 1 - sq((tt - 4.2) / 2.7))) : 1;
+        if (av < fw * lobe && !(tt > 4.4 && av < (tt - 4.4) * 0.75)) return hit(fin, 0.6 + 0.2 * (1 - tt / 7));
       }
       return false;
+    },
+    tick(t) {
+      // a koi that just ate swallows with a little bubble
+      for (const e of liveAnimals()) {
+        if (e.ateAt !== undefined && e.ateAt > (e.gulpAt ?? -1)) {
+          e.gulpAt = e.ateAt;
+          const p = spritePoint(e, 6.5, 0);
+          spark(p.x, p.y, { vy: -rand(6, 10) * R.dpr, wob: 4 * R.dpr, life: 1.4, ch: "o°·", c: [190, 214, 240], a: 0.75 });
+        }
+      }
     },
   },
   {
     id: "jellyfish",
     label: "Jellyfish",
+    hint: "Click to send a ring of light through the water",
     swatch: [232, 56, 182],
     scale: 1.35,
-    radius: 17,
+    radius: 19,
+    extent: 11, // the visible bell and tentacles: used to wrap round the screen edges
     count: 9,
-    speed: 3.2,
-    turn: 0.6,
-    phaseRate: 2.6,
+    speed: 2.6,
+    turn: 0.5,
+    phaseRate: 2.1,
     mode: "flow",
-    rippleChars: "°",
-    hint: "Tap to make the jellyfish pulse away",
-    onScare(e) {
-      // start a fresh contraction right away
-      e.phase = Math.floor(e.phase / TAU) * TAU + TAU + 0.1;
-    },
     direction: 0,
     spread: 0.12,
-    trail: { chars: "°.o", color: [220, 120, 210], life: 1.4, at: [[-15, -2], [-15, 2]] },
+    trail: { chars: "°.o", color: [220, 120, 210], life: 1.6, at: [[-15, -2], [-15, 2]] },
     variants: [
       { bell: [232, 56, 182], core: [255, 172, 230], arm: [240, 112, 202] },
       { bell: [168, 78, 240], core: [226, 182, 255], arm: [190, 122, 250] },
       { bell: [255, 96, 142], core: [255, 192, 208], arm: [255, 132, 172] },
+      { bell: [86, 150, 255], core: [186, 220, 255], arm: [120, 176, 255] },
     ],
-    prep(e) {
+    prep(e, sway, t) {
       const c = Math.pow(Math.max(0, Math.sin(e.phase)), 2);
       e.c = c;
       e.Rw = 5.4 * (1 - 0.2 * c);
       e.H = 4.6 * (1 + 0.18 * c);
-      e.speedMod = 0.35 + 1.4 * c;
+      e.speedMod = 0.3 + 1.3 * c;
+      // lit up by a passing wave of light: a quick flash, then a long soft afterglow
+      const g = e.litAt === undefined ? 99 : t - e.litAt;
+      e.glow = g < 0.25 ? g / 0.25 : Math.exp(-(g - 0.25) / 1.6);
+      if (e.glow < 0.01) e.glow = 0;
+      if (e.glow > 0) e.speedMod += 0.6 * e.glow;
     },
     wobble(e, t) {
-      return 0.18 * Math.sin(t * 0.4 + e.seed * 3);
+      return 0.18 * Math.sin(t * 0.35 + e.seed * 3);
     },
     sample(u, v, e) {
       const av = Math.abs(v);
       const P = e.pal;
+      const gl = e.glow;
       if (u >= -0.5) {
         const d = sq(Math.max(u, 0) / e.H) + sq(v / e.Rw);
         if (d < 1) {
           if (u < 0 && ((Math.floor((v + 40) * 0.8) & 1) === 1)) return false;
-          const glow = 1 + 0.35 * e.c;
-          if (d < 0.32) return hit(P.core, 0.95, 0.2, glow);
-          if (d > 0.78) return hit(P.bell, 0.95, 0, 0.72 * glow);
-          return hit(P.bell, 0.95, 0.15, glow);
+          const glow = (1 + 0.35 * e.c) * (1 + 0.22 * gl);
+          const bell = gl > 0 ? mix(P.bell, P.core, gl * 0.45) : P.bell;
+          if (d < 0.32) return hit(gl > 0 ? mix(P.core, WHITE, gl * 0.35) : P.core, 0.95, 0.2, glow);
+          if (d > 0.78) return hit(bell, 0.95, 0, 0.72 * glow);
+          return hit(bell, 0.95, 0.15, glow);
         }
+        // a soft halo around the bell while it glows
+        if (gl > 0.05 && d < 1.7 && u > -0.5) return glyph(d < 1.3 ? "·:" : "·", P.core, gl * (1.7 - d) * 0.9);
         return false;
       }
       const depth = -u;
       if (depth > 16) return false;
       const armW = 1.5 + 0.5 * Math.sin(e.phase * 0.8 + depth * 0.6);
-      if (depth < 8.5 && av < armW * (1 - depth / 12)) return glyph("$§%&", P.arm, 0.95 - depth * 0.05);
+      const ga = 1 + 0.4 * gl;
+      if (depth < 8.5 && av < armW * (1 - depth / 12)) return glyph("$§%&", gl > 0 ? mix(P.arm, WHITE, gl * 0.5) : P.arm, Math.min(1, (0.95 - depth * 0.05) * ga));
       const pull = 1 - 0.12 * e.c;
       for (let k = -4.3; k <= 4.4; k += 2.15) {
         if (Math.abs(k) < 1) continue;
         const cx = k * pull + 0.9 * Math.sin(e.phase * 0.7 + depth * 0.42 + k) * (depth / 12);
-        if (Math.abs(v - cx) < 0.6) return glyph("()|:", P.arm, 0.85 * (1 - depth / 16), 0.8);
+        if (Math.abs(v - cx) < 0.6) return glyph("()|:", gl > 0 ? mix(P.arm, WHITE, gl * 0.5) : P.arm, Math.min(1, 0.85 * (1 - depth / 16) * ga), 0.8);
       }
       return false;
+    },
+    // tap: a ring of light spreads through the water; each jellyfish it
+    // touches lights up and gives a strong pulse, then glows on softly
+    onTap(x, y, t) {
+      jellyWaves.push({ x, y, born: t, lit: new Set() });
+      if (jellyWaves.length > 3) jellyWaves.shift();
+      for (let q = 0; q < 10; q++) {
+        const a = rand(0, TAU);
+        const sp = rand(10, 34) * R.dpr;
+        spark(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(1.2, 2.2), ch: pick(["·", "°", "*"]), c: JELLY_LIGHT, a: 0.85, drag: 0.4 });
+      }
+    },
+    tick(t) {
+      const speed = 190 * R.dpr;
+      for (let q = jellyWaves.length - 1; q >= 0; q--) {
+        const w = jellyWaves[q];
+        const r = (t - w.born) * speed;
+        if (r > Math.hypot(R.W, R.H) + 200) {
+          jellyWaves.splice(q, 1);
+          continue;
+        }
+        for (const e of liveAnimals()) {
+          if (w.lit.has(e) || Math.hypot(e.x - w.x, e.y - w.y) > r) continue;
+          w.lit.add(e);
+          e.litAt = t;
+          // a fresh, strong contraction
+          e.phase = Math.floor(e.phase / TAU) * TAU + TAU + 0.15;
+          const k = scaleFor(e) * R.cell;
+          for (let n = 0; n < 5; n++) spark(e.x + rand(-5, 5) * k, e.y + rand(-5, 5) * k, { vy: -rand(4, 10) * R.dpr, wob: 5 * R.dpr, life: rand(1.4, 2.4), ch: pick(["·", "°", "*"]), c: mix(e.pal.core, WHITE, 0.4), a: 0.8 });
+        }
+      }
+    },
+    over(t) {
+      // the ring itself: a faint dotted circle, fading as it travels
+      const speed = 190 * R.dpr;
+      for (const w of jellyWaves) {
+        const age = t - w.born;
+        const r = (age * speed) / R.cell;
+        const a = 0.9 * Math.exp(-age / 2.2);
+        if (a < 0.02) continue;
+        const ci = w.x / R.cell;
+        const cj = w.y / R.cell;
+        const n = Math.max(12, Math.ceil(TAU * r * 0.55));
+        for (let q = 0; q < n; q++) {
+          const ang = (q / n) * TAU;
+          fxInk(ci + Math.cos(ang) * r, cj + Math.sin(ang) * r, q % 3 ? "·" : "°", JELLY_LIGHT, a * (0.65 + 0.35 * Math.sin(q * 1.7 + age * 4)), true);
+        }
+      }
+    },
+    reset() {
+      jellyWaves.length = 0;
     },
   },
   {
     id: "dragonflies",
     label: "Dragonfly",
-    swatch: [50, 220, 120],
-    radius: 13,
-    count: 11,
-    speed: 8,
-    turn: 4,
-    phaseRate: 38,
+    hint: "Click to leave a dewdrop for the dragonflies",
+    swatch: [60, 214, 150],
+    scale: 1.1,
+    radius: 11,
+    count: 10,
+    speed: 3.4,
+    turn: 2.2,
+    phaseRate: 22,
     mode: "wander",
-    hoverShy: true,
-    hint: "Tap to send the dragonflies darting",
-    retarget: [0.8, 2.6],
+    retarget: [2.2, 5],
     direction: 60,
     spread: 0.55,
-    trail: { chars: ".·", color: [120, 230, 170], life: 0.9, at: [[-12, 0]] },
+    trail: { chars: ".·", color: [140, 230, 190], life: 1.1, at: [[-9, 0]] },
     variants: [
-      { body: [50, 220, 120], band: [24, 118, 90], eye: [30, 150, 110] },
-      { body: [56, 200, 150], band: [20, 96, 80], eye: [24, 130, 100] },
-      { body: [62, 170, 255], band: [24, 70, 150], eye: [40, 110, 200] },
+      { body: [70, 214, 150], band: [30, 130, 100], eye: [140, 255, 210] },
+      { body: [84, 170, 255], band: [36, 86, 180], eye: [170, 220, 255] },
+      { body: [255, 120, 110], band: [176, 56, 60], eye: [255, 190, 170] },
+      { body: [176, 130, 255], band: [104, 64, 190], eye: [220, 196, 255] },
     ],
     prep(e, sway, t) {
-      e.beat = 0.8 + 0.2 * Math.cos(e.phase);
-      const dart = 0.5 + 0.5 * Math.sin(t * 1.3 + e.seed * 9);
-      e.speedMod = 0.12 + 1.7 * dart * dart;
+      e.beat = Math.sin(e.phase);
+      if (e.visit) return;
+      // long hovers, then a smooth dash somewhere else
+      const dart = 0.5 + 0.5 * Math.sin(t * 0.7 + e.seed * 9);
+      e.speedMod = 0.06 + 1.5 * Math.pow(dart, 3);
+      if (e.dashUntil > t) e.speedMod = Math.max(e.speedMod, 1.7);
     },
     sample(u, v, e) {
       const av = Math.abs(v);
       const P = e.pal;
-      if (ell(u, v, 2.6, 0, 1.0, 1.5) < 1) return av > 0.5 ? hit(P.eye) : hit(P.body, 1, 0, 0.8);
-      if (ell(u, v, 0.4, 0, 1.9, 1.15) < 1) return hit(P.body, 1, 0.2, 0.9);
-      if (u < -1 && u > -12.5 && av < (u > -3 ? 0.62 : 0.5)) {
-        return hit(((-u * 0.75) | 0) & 1 ? P.band : P.body, 1, 0.15);
+      // big round eyes, a small head and a chunky thorax
+      if (ell(u, av, 3.15, 1.0, 1.1, 1.05) < 1) {
+        if (ell(u, av, 3.55, 1.35, 0.42, 0.42) < 1) return hit(WHITE, 1, 0, 0.95);
+        return hit(P.eye, 1, 0, 1.05);
       }
-      if (av > 0.6) {
-        const w = (av - 0.6) / e.beat;
+      if (ell(u, v, 2.3, 0, 0.85, 0.85) < 1) return hit(P.body, 1, 0, 0.85);
+      if (ell(u, v, 0.7, 0, 1.6, 1.1) < 1) return hit(P.body, 1, 0.05);
+      // a slender abdomen in soft bands, with a little round tip
+      if (u < -0.6 && u > -8.6) {
+        const w = Math.max(u > -2.4 ? 0.7 : 0.58, e.thin);
+        if (av < w) return hit(((-u * 0.7) | 0) & 1 ? P.band : P.body);
+      }
+      if (ell(u, v, -8.7, 0, 0.65, 0.6) < 1) return hit(P.band);
+      // four see-through wings, sweeping and shimmering as they beat
+      if (av > 0.7) {
+        const w = av - 0.7;
         for (let k = 0; k < 2; k++) {
-          const base = k ? -0.3 : 1.1;
-          const tilt = k ? -0.12 : 0.22;
-          const len = k ? 5.8 : 6.4;
+          const sweep = (k ? -1 : 1) * 0.12 * e.beat;
+          const base = k ? -0.4 : 1.15;
+          const tilt = (k ? -0.16 : 0.12) + sweep;
+          const len = k ? 5.4 : 6;
           const perp = u - base - tilt * w;
-          const d = sq((w - len * 0.5 - 0.2) / (len * 0.55)) + sq(perp / 1.15);
+          const d = sq((w - len * 0.5) / (len * 0.52)) + sq(perp / 1.05);
           if (d < 1) {
-            if (w > len * 0.86 && Math.abs(perp) < 0.6) return hit([70, 84, 98], 0.9);
-            return hit([196, 232, 255], d > 0.6 ? 0.55 : 0.38);
+            const shimmer = 0.46 + 0.12 * (k ? -e.beat : e.beat);
+            if (d > 0.68) return hit(mix(P.eye, WHITE, 0.3), shimmer + 0.2);
+            return hit(mix(P.eye, WHITE, 0.65), shimmer);
           }
         }
       }
       return false;
     },
+    // tap: the nearest ones come over to look, hovering in a ring around the spot
+    onTap(x, y, t) {
+      const spot = { x, y, born: t, until: t + rand(5.5, 7) };
+      dragonSpots.push(spot);
+      if (dragonSpots.length > 2) dragonSpots.shift();
+      const free = liveAnimals().filter((e) => !e.visit);
+      free.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+      const n = Math.min(free.length, 3 + ((Math.random() * 2) | 0));
+      const a0 = rand(0, TAU);
+      for (let q = 0; q < n; q++) {
+        const e = free[q];
+        e.visit = { spot, ang: a0 + (q / n) * TAU + rand(-0.3, 0.3), r: rand(6.5, 9), bob: rand(0, TAU), until: spot.until + rand(-0.8, 0.8) };
+      }
+      addRipple(x, y, { dur: 1.1, maxR: 3, chars: "°", color: [170, 230, 220] });
+    },
+    steer(e, t, dt) {
+      const vi = e.visit;
+      if (!vi) return false;
+      if (t > vi.until) {
+        // done looking: dash away
+        e.visit = null;
+        e.heading = vi.ang + rand(-0.5, 0.5);
+        e.target = e.heading;
+        e.retargetAt = t + rand(1.5, 3);
+        e.dashUntil = t + rand(1, 1.6);
+        return false;
+      }
+      const k = scaleFor(e) * R.cell;
+      const sp = vi.spot;
+      const ang = vi.ang + Math.sin(t * 0.4 + vi.bob) * 0.25;
+      const r = vi.r * k + Math.sin(t * 1.3 + vi.bob) * 0.6 * k;
+      const tx = sp.x + Math.cos(ang) * r;
+      const ty = sp.y + Math.sin(ang) * r + Math.sin(t * 2.1 + vi.bob) * 0.5 * k;
+      const dx = tx - e.x;
+      const dy = ty - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      // a quick dash in, then hover in place, facing the spot
+      const v = clamp(d * 2.2, 0.5 * k, 26 * k) * dt;
+      e.x += (dx / d) * Math.min(v, d);
+      e.y += (dy / d) * Math.min(v, d);
+      const face = d > 3 * k ? Math.atan2(dy, dx) : Math.atan2(sp.y - e.y, sp.x - e.x);
+      e.heading += angleDiff(face, e.heading) * Math.min(1, dt * 5);
+      return HELD;
+    },
+    over(t) {
+      // a dewdrop glinting where you tapped, while they look at it
+      for (let q = dragonSpots.length - 1; q >= 0; q--) {
+        const s = dragonSpots[q];
+        const age = t - s.born;
+        const left = s.until - t;
+        if (left < -1) {
+          dragonSpots.splice(q, 1);
+          continue;
+        }
+        const a = Math.min(1, age * 3) * clamp(left + 1, 0, 1);
+        const glint = 0.5 + 0.5 * Math.sin(age * 3.2);
+        const ci = s.x / R.cell;
+        const cj = s.y / R.cell;
+        const drop = mix([120, 200, 230], WHITE, glint * 0.6);
+        fxPaint(ci, cj, drop, a * 0.95, true);
+        fxPaint(ci, cj - 1, drop, a * 0.45, true);
+        fxPaint(ci - 1, cj, drop, a * 0.3, true);
+        fxPaint(ci + 1, cj, drop, a * 0.3, true);
+        if (glint > 0.85) fxInk(s.x / R.cell + 1, s.y / R.cell - 1, "·", WHITE, a * 0.8);
+      }
+    },
+    reset() {
+      dragonSpots.length = 0;
+    },
   },
   {
     id: "frogs",
     label: "Frog",
-    swatch: [104, 184, 76],
-    radius: 11,
-    count: 10,
-    speed: 3.4,
-    turn: 2,
-    phaseRate: 3.2,
+    hint: "Click to toss a fly to the frogs",
+    swatch: [110, 196, 86],
+    scale: 1.15,
+    radius: 13,
+    count: 9,
+    speed: 2.2,
+    turn: 1.3,
+    phaseRate: 1.7,
     mode: "wander",
-    rippleChars: "o°",
-    hint: "Tap to make the frogs leap",
-    onScare(e) {
-      // kick off a leap immediately
-      e.phase = Math.floor(e.phase / TAU) * TAU + TAU + 0.05;
-    },
-    retarget: [2, 5],
+    retarget: [3, 7],
     direction: 0,
     spread: 1,
-    trail: { chars: "o°.", color: [120, 190, 150], life: 1.5, at: [[-6, 0]] },
+    trail: { chars: "o°.", color: [120, 190, 150], life: 1.8, at: [[-7, 0]] },
     variants: [
-      { skin: [104, 184, 76], spot: [52, 110, 40], eye: [196, 224, 112] },
-      { skin: [150, 170, 70], spot: [82, 96, 36], eye: [214, 214, 120] },
-      { skin: [72, 170, 130], spot: [30, 100, 80], eye: [170, 226, 160] },
+      { skin: [112, 198, 86], dark: [66, 140, 56], belly: [180, 230, 140], eye: [214, 240, 150] },
+      { skin: [150, 196, 80], dark: [98, 140, 48], belly: [214, 236, 150], eye: [236, 244, 160] },
+      { skin: [84, 190, 150], dark: [44, 132, 104], belly: [160, 232, 200], eye: [196, 246, 214] },
+      { skin: [96, 160, 230], dark: [56, 104, 180], belly: [170, 210, 250], eye: [204, 228, 255] },
     ],
-    prep(e) {
-      const s = Math.max(0, Math.sin(e.phase));
-      e.ext = 0.5 + 0.5 * Math.sin(e.phase - 0.5);
-      e.speedMod = 0.08 + 2.6 * s * s * s;
+    prep(e, sway, t) {
+      // a slow breaststroke: legs drawn in, a kick, then a long glide
+      const c = (e.phase / TAU) % 1;
+      const kick = c < 0.18 ? c / 0.18 : c < 0.3 ? 1 : Math.max(0, 1 - (c - 0.3) / 0.5);
+      e.ext = kick;
+      e.speedMod = c < 0.3 ? 0.4 + 1.8 * kick : 0.25 + 1.6 * Math.max(0, 1 - (c - 0.3) / 0.6);
+      const g = e.gulpAt === undefined ? 9 : t - e.gulpAt;
+      e.gulp = g < 0.6 ? Math.sin((g / 0.6) * Math.PI) : 0;
+      if (e.hunt && e.hunt.stage === "tongue") e.ext = 0;
     },
     sample(u, v, e) {
       const av = Math.abs(v);
       const P = e.pal;
-      if (ell(u, av, 3.1, 1.85, 1.0, 1.0) < 1) {
-        if (ell(u, av, 3.25, 2.0, 0.48, 0.48) < 1) return hit([16, 22, 16]);
-        return hit(P.eye);
+      // big bulging eyes, with a dark pupil and a bright glint
+      if (ell(u, av, 2.6, 1.9, 1.25, 1.2) < 1) {
+        if (ell(u, av, 3.0, 2.0, 0.42, 0.42) < 1) return hit(WHITE);
+        if (ell(u, av, 2.8, 1.95, 0.75, 0.72) < 1) return hit([20, 26, 22]);
+        return hit(P.eye, 1, 0, 1.05);
       }
-      const rv = 3.0 * (1 - 0.28 * Math.max(0, (u - 0.4) / 4.6));
-      if (ell(u, v, 0.4, 0, 4.6, rv) < 1) {
-        if (vnoise(u * 0.55 + 4, v * 0.55, e.seed) > 0.68) return hit(P.spot);
-        return hit(P.skin, 1, 0.15, av < 0.6 ? 1.08 : 1);
+      // a round, chubby body: lighter down the back, a few soft spots
+      const sw = 1 + 0.12 * e.gulp;
+      const d = ell(u, v, 0.2, 0, 3.9 * sw, 3.3 * sw);
+      if (d < 1) {
+        if (ell(u, v, 0, 0, 2.4, 1.3) < 1) return hit(P.belly, 1, 0, 0.92);
+        const sp = hash2(Math.round(u * 0.7), Math.round(v * 0.7), e.seed);
+        if (d > 0.3 && d < 0.8 && sp > 0.86) return hit(P.dark);
+        return hit(P.skin, 1, 0.05, d > 0.8 ? 0.82 : 1);
       }
+      // little front legs
+      const fa = 0.6 * e.ext;
+      if (segDist(u, av, 1.2, 2.8, 1.4 - fa, 4.3) < 0.55) return hit(P.skin, 1, 0, 0.85);
+      if (ell(u, av, 1.5 - fa, 4.6, 0.65, 0.6) < 1) return hit(P.belly, 1, 0, 0.9);
+      // back legs fold in, then stretch out behind in a kick
       const x = e.ext;
-      const kx = lerp(-1.2, -5.2, x);
-      const ky = lerp(4.8, 3.4, x);
-      const fx = lerp(-4.4, -9.8, x);
-      const fy = lerp(4.6, 2.9, x);
-      if (segDist(u, av, -2.6, 2.0, kx, ky) < 0.95 || segDist(u, av, kx, ky, fx, fy) < 0.7) return hit(P.skin, 1, 0, 0.84);
-      if (ell(u, av, fx - 0.6, fy, 1.3, 1.1) < 1) return hit(P.skin, 0.9, 0, 0.72);
-      const hx = lerp(3.8, 3.2, x);
-      const hy = lerp(4.2, 4.4, x);
-      if (segDist(u, av, 2.0, 2.3, hx, hy) < 0.55) return hit(P.skin, 1, 0, 0.84);
+      const kx = lerp(-1.6, -4.4, x);
+      const ky = lerp(4.6, 3.0, x);
+      const fx = lerp(-4.0, -8.6, x);
+      const fy = lerp(4.0, 2.2, x);
+      if (segDist(u, av, -2.2, 2.0, kx, ky) < 0.85 || segDist(u, av, kx, ky, fx, fy) < 0.62) return hit(P.skin, 1, 0, 0.86);
+      if (ell(u, av, fx - 0.5, fy, 1.15, 1.05) < 1) return hit(P.belly, 0.95, 0, 0.88);
       return false;
+    },
+    // tap: a fly appears; the nearest frog swims up and snaps it with its tongue
+    onTap(x, y, t) {
+      const fly = { x, y, bx: x, by: y, born: t, ph: rand(0, TAU), hunter: null, caught: false, gone: false };
+      frogFlies.push(fly);
+      if (frogFlies.length > 4) frogFlies.shift().gone = true;
+      const e = nearestAnimal(x, y, (o) => !o.hunt);
+      if (e) {
+        e.hunt = { fly, stage: "approach", t0: t };
+        fly.hunter = e;
+      }
+      addRipple(x, y, { dur: 0.8, maxR: 2.5, chars: "·", color: [200, 220, 200] });
+    },
+    tick(t, dt) {
+      for (let q = frogFlies.length - 1; q >= 0; q--) {
+        const f = frogFlies[q];
+        const age = t - f.born;
+        if (f.gone || age > 14) {
+          if (f.hunter && f.hunter.hunt && f.hunter.hunt.fly === f) f.hunter.hunt = null;
+          frogFlies.splice(q, 1);
+          continue;
+        }
+        if (f.caught) continue;
+        // buzzing about in little loops; it wanders off if nobody catches it
+        const drift = age > 10 ? (age - 10) * 30 * R.dpr : 0;
+        f.x = f.bx + Math.cos(age * 5.3 + f.ph) * 1.4 * R.cell + Math.sin(age * 8.1) * 0.5 * R.cell + drift;
+        f.y = f.by + Math.sin(age * 4.1 + f.ph) * 1.0 * R.cell - drift * 0.6;
+      }
+    },
+    steer(e, t, dt) {
+      const h = e.hunt;
+      if (!h) return false;
+      const f = h.fly;
+      if (f.gone) {
+        e.hunt = null;
+        return false;
+      }
+      const mouth = spritePoint(e, 3.8, 0, FROG_PT);
+      const dx = f.x - mouth.x;
+      const dy = f.y - mouth.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const k = scaleFor(e) * R.cell;
+      const aim = Math.atan2(f.y - e.y, f.x - e.x);
+      if (h.stage === "approach") {
+        if (d < 10 * k && Math.abs(angleDiff(aim, e.heading)) < 0.45) {
+          h.stage = "tongue";
+          h.t0 = t;
+          return HELD;
+        }
+        STEER.dx = Math.cos(aim);
+        STEER.dy = Math.sin(aim);
+        STEER.boost = d < 18 * k ? 0.7 : 1.5;
+        STEER.turn = 3;
+        STEER.crowd = 0.3;
+        return true;
+      }
+      // tongue out, then back with the fly, then a happy gulp
+      e.heading += angleDiff(aim, e.heading) * Math.min(1, dt * 8);
+      const p = t - h.t0;
+      h.mx = mouth.x;
+      h.my = mouth.y;
+      if (p < FROG_OUT) {
+        // the tip chases the fly as it buzzes
+        const q = p / FROG_OUT;
+        h.tx = mouth.x + dx * q;
+        h.ty = mouth.y + dy * q;
+      } else {
+        if (!f.caught) {
+          f.caught = true;
+          h.ox = dx;
+          h.oy = dy;
+        }
+        const q = Math.max(0, 1 - (p - FROG_OUT) / FROG_BACK);
+        const back = q * q * (3 - 2 * q);
+        h.tx = mouth.x + h.ox * back;
+        h.ty = mouth.y + h.oy * back;
+        f.x = h.tx;
+        f.y = h.ty;
+        if (p > FROG_OUT + FROG_BACK) {
+          f.gone = true;
+          e.gulpAt = t;
+          e.hunt = null;
+          const top = spritePoint(e, 2, 0, FROG_PT);
+          heartPop(top.x, top.y - 4 * k);
+        }
+      }
+      return HELD;
+    },
+    over(t) {
+      for (const f of frogFlies) {
+        if (f.gone) continue;
+        const i = f.x / R.cell;
+        const j = f.y / R.cell;
+        fxPaint(i, j, [70, 72, 84], 1, true);
+        const flap = ((t * 18) | 0) & 1;
+        fxInk(i - 1, j - (flap ? 1 : 0), flap ? "'" : "-", [210, 220, 236], 0.8);
+        fxInk(i + 1, j - (flap ? 1 : 0), flap ? "'" : "-", [210, 220, 236], 0.8);
+      }
+      // tongues: pink, with a round sticky tip
+      for (const e of liveAnimals()) {
+        const h = e.hunt;
+        if (!h || h.stage !== "tongue" || h.tx === undefined) continue;
+        const len = Math.hypot(h.tx - h.mx, h.ty - h.my);
+        const n = Math.max(1, Math.ceil(len / (R.cell * 0.5)));
+        for (let q = 0; q <= n; q++) fxPaint(lerp(h.mx, h.tx, q / n) / R.cell, lerp(h.my, h.ty, q / n) / R.cell, FROG_TONGUE, 1, true);
+        const ti = h.tx / R.cell;
+        const tj = h.ty / R.cell;
+        fxPaint(ti + 0.6, tj, FROG_TONGUE, 0.85, true);
+        fxPaint(ti - 0.6, tj, FROG_TONGUE, 0.85, true);
+        fxPaint(ti, tj + 0.6, FROG_TONGUE, 0.85, true);
+        fxPaint(ti, tj - 0.6, FROG_TONGUE, 0.85, true);
+      }
+    },
+    reset() {
+      frogFlies.length = 0;
     },
   },
   {
     id: "cranes",
     label: "Crane",
+    hint: "Click to make the cranes fly in a V",
     swatch: [214, 220, 238],
-    scale: 1.15,
+    scale: 1.1,
     radius: 15,
     count: 8,
-    speed: 5.5,
-    turn: 0.5,
-    phaseRate: 3.4,
+    speed: 4.2,
+    turn: 0.45,
+    phaseRate: 1.9,
     mode: "flow",
-    hint: "Tap to turn the flock",
     direction: 315,
-    spread: 0.12,
-    trail: { chars: "'`.", color: [190, 200, 225], life: 1.0, at: [[-9, 0]] },
+    spread: 0.14,
+    trail: { chars: "'`.", color: [190, 200, 225], life: 1.3, at: [[-9, 0]] },
     variants: [
-      { white: [226, 230, 240], black: [44, 46, 54], feather: [78, 82, 96], crown: [222, 42, 42] },
-      { white: [214, 220, 238], black: [50, 54, 62], feather: [88, 92, 106], crown: [210, 52, 52] },
-      { white: [172, 180, 196], black: [64, 68, 78], feather: [98, 104, 120], crown: [200, 56, 56] },
+      { white: [236, 240, 248], black: [40, 42, 52], grey: [168, 176, 194], crown: [232, 52, 56] },
+      { white: [226, 232, 246], black: [46, 50, 60], grey: [160, 168, 188], crown: [222, 60, 66] },
+      { white: [214, 220, 236], black: [54, 58, 70], grey: [150, 158, 178], crown: [214, 64, 70] },
     ],
-    prep(e) {
-      e.f = 0.55 + 0.45 * Math.cos(e.phase);
-      e.span = 3.5 + 9.5 * e.f;
+    prep(e, sway, t) {
+      // slow, deep wingbeats with long glides in between
+      const g = vnoise(t * 0.22, 3.7, e.glideSeed ?? e.seed);
+      const glide = clamp(g * 2.4 - 1.1, 0, 1);
+      const c = Math.cos(e.phase);
+      e.f = lerp(0.58 + 0.42 * c, 0.9, glide);
+      e.span = 3 + 8 * e.f;
+      e.speedMod = 0.85 + 0.25 * c * (1 - glide);
     },
     wobble(e, t) {
-      return 0.08 * Math.sin(t * 0.5 + e.seed * 2);
+      return 0.08 * Math.sin(t * 0.4 + e.seed * 2);
     },
     sample(u, v, e) {
       const av = Math.abs(v);
       const P = e.pal;
-      if (u > 9.0 && u < 10.8 && av < 0.34) return hit([196, 186, 136]);
-      if (ell(u, v, 8.3, 0, 0.95, 0.78) < 1) return u > 8.3 && av < 0.42 ? hit(P.crown) : hit(P.black);
-      if (u > 2.3 && u <= 8.3 && av < 0.5) return hit(u > 4.6 ? P.black : P.white);
-      if (ell(u, v, -1, 0, 3.8, 1.45) < 1) return hit(P.white, 1, 0.1);
-      if (u < -4.4 && u > -6.0 && av < 0.9) return hit(P.black);
-      if (u <= -5.6 && u > -10.5 && Math.abs(av - 0.45) < 0.32) return glyph(":|", [130, 130, 136], 0.8);
-      if (av >= 1.1 && av < 1.1 + e.span) {
-        const w = av - 1.1;
-        const s = w / e.span;
-        const uf = 1.5 - 1.7 * s - (s > 0.82 ? sq((s - 0.82) * 9) * 0.5 : 0);
-        const ub = -2.5 - 1.0 * s + (s > 0.74 ? sq((s - 0.74) * 6.5) : 0);
-        if (u < uf && u > ub) {
-          if (u - ub < 0.55 && ((w * 1.4) | 0) & 1) return false;
-          const shade = 0.72 + 0.28 * e.f;
-          if (s > 0.84 || (s < 0.74 && u - ub < (uf - ub) * 0.4)) return hit(P.feather, 1, 0, shade);
-          return hit(P.white, 1, 0.1, shade);
+      // pale beak, a dark head with a red crown, a long neck dark at the top
+      if (u > 8.4 && u < 10.2 && av < Math.max(0.36, e.thin * 0.8)) return hit([224, 210, 150]);
+      if (ell(u, v, 7.7, 0, 0.95, 0.85) < 1) return ell(u, v, 7.6, 0, 0.5, 0.45) < 1 ? hit(P.crown) : hit(P.black);
+      if (u > 2.4 && u <= 7.6 && av < Math.max(0.42 + (7.6 - u) * 0.04, e.thin)) return hit(u > 4.8 ? P.black : P.white);
+      // a soft, round body and a dark bustle of tail feathers
+      if (ell(u, v, -0.4, 0, 3.6, 1.55) < 1) return hit(P.white, 1, 0.05);
+      if (ell(u, v, -4.2, 0, 1.4, 1.1) < 1) return hit(P.black, 1, 0, 0.95);
+      if (u <= -5.2 && u > -10.2 && Math.abs(av - 0.4) < 0.28) return glyph(":|", [150, 150, 160], 0.7);
+      // broad rounded wings: white, with black flight feathers along the back edge and at the tips
+      if (av >= 1.2 && av < 1.2 + e.span) {
+        const s = (av - 1.2) / e.span;
+        // leading edge bows forward, then sweeps back to a rounded tip
+        const lead = 1.7 + 0.8 * Math.sin(Math.PI * s) - 3.4 * Math.pow(s, 1.7);
+        const back = -2.7 - 0.9 * s;
+        const tipR = s > 0.82 ? Math.sqrt(Math.max(0, 1 - sq((s - 0.82) / 0.18))) : 1;
+        const mid = (lead + back) / 2;
+        const half = ((lead - back) / 2) * tipR;
+        if (Math.abs(u - mid) < half) {
+          const shade = 0.74 + 0.26 * e.f;
+          const fromBack = u - (mid - half);
+          // separated primaries at the tip, a few rounded feathers along the back
+          if (s > 0.72 && Math.sin((u - mid) * 3.2 + s * 9) > 0.55) return false;
+          if (fromBack < 0.3 * Math.abs(Math.sin(s * Math.PI * 4))) return false;
+          if (s > 0.72 || fromBack < 0.95) return hit(P.black, 1, 0, shade + 0.15);
+          if (fromBack < 1.5) return hit(P.grey, 1, 0, shade);
+          return hit(P.white, 1, 0.05, shade);
         }
       }
       return false;
     },
-  },
-  {
-    id: "crabs",
-    label: "Crab",
-    swatch: [204, 82, 52],
-    scale: 1.2,
-    radius: 11,
-    count: 10,
-    speed: 2.8,
-    turn: 2,
-    phaseRate: 14,
-    mode: "wander",
-    hoverShy: true,
-    rippleChars: ":.",
-    hint: "Tap near the crabs to startle them",
-    retarget: [2, 6],
-    direction: 90,
-    spread: 1,
-    facing: Math.PI / 2,
-    trail: { chars: ":.;", color: [200, 160, 120], life: 1.6, at: [[0, -5], [0, 5]] },
-    variants: [
-      { shell: [204, 82, 52], dark: [120, 40, 26], claw: [226, 110, 70] },
-      { shell: [226, 124, 48], dark: [140, 64, 26], claw: [240, 150, 80] },
-      { shell: [170, 56, 50], dark: [96, 28, 26], claw: [200, 84, 70] },
-    ],
-    prep(e, sway, t) {
-      const walk = 0.5 + 0.5 * Math.sin(t * 0.7 + e.seed * 11);
-      e.walk = e.scared > 0 ? 1 : walk > 0.3 ? walk : 0;
-      e.speedMod = 1.3 * e.walk;
-      e.phaseMod = e.walk;
-      e.open = 0.5 + 0.5 * Math.sin(t * 1.7 + e.seed * 4);
+    // tap: the nearest crane takes the lead and the others fall in behind it in a V,
+    // their wingbeats rippling down the line
+    onTap(x, y, t) {
+      const lead = nearestAnimal(x, y);
+      if (!lead) return;
+      const old = craneFlocks.find((f) => f.lead === lead || f.members.includes(lead));
+      if (old) old.until = t;
+      for (const f of craneFlocks) if (f.until > t) f.members = f.members.filter((m) => m !== lead);
+      const others = liveAnimals().filter((e) => e !== lead && !craneFlocks.some((f) => f.until > t && (f.lead === e || f.members.includes(e))));
+      others.sort((a, b) => Math.hypot(a.x - lead.x, a.y - lead.y) - Math.hypot(b.x - lead.x, b.y - lead.y));
+      const flock = { lead, members: others.slice(0, 6), born: t, until: t + 16, dir: lead.heading, px: lead.x, py: lead.y, vx: 0, vy: 0 };
+      flock.members.forEach((m, n) => {
+        m.slot = n + 1;
+        m.flock = flock;
+        m.glideSeed = lead.seed;
+      });
+      lead.flock = flock;
+      lead.slot = 0;
+      lead.glideSeed = lead.seed;
+      craneFlocks.push(flock);
+      addRipple(x, y, { dur: 1.2, maxR: 4, chars: "·", color: [220, 226, 240] });
     },
-    sample(u, v, e) {
-      const av = Math.abs(v);
-      const P = e.pal;
-      const d = ell(u, v, 0, 0, 3.0, 5.0);
-      if (d < 1 && u < 3.0) {
-        if (vnoise(u * 0.7, v * 0.7 + 5, e.seed) > 0.72) return hit(P.dark);
-        if (d > 0.75) return hit(mix(P.shell, P.dark, 0.45));
-        return hit(P.shell, 1, 0.15, u > 1 && av < 2 ? 1.15 : 1);
+    tick(t, dt) {
+      for (let q = craneFlocks.length - 1; q >= 0; q--) {
+        const f = craneFlocks[q];
+        const L = f.lead;
+        const dead = t > f.until || L.leaving || !entities.includes(L);
+        if (dead) {
+          for (const m of [L, ...f.members]) if (m.flock === f) m.flock = m.glideSeed = null;
+          craneFlocks.splice(q, 1);
+          continue;
+        }
+        // when the leader wraps round the screen edge, the V goes with it
+        const jx = L.x - f.px;
+        const jy = L.y - f.py;
+        if (Math.abs(jx) > R.W / 2 || Math.abs(jy) > R.H / 2) {
+          for (const m of f.members) {
+            m.x += jx;
+            m.y += jy;
+          }
+        } else if (dt > 0) {
+          f.vx = lerp(f.vx, jx / dt, Math.min(1, dt * 4));
+          f.vy = lerp(f.vy, jy / dt, Math.min(1, dt * 4));
+        }
+        f.px = L.x;
+        f.py = L.y;
       }
-      if (u >= 3.0 && u < 4.4 && Math.abs(av - 1.3) < 0.4) return u > 3.8 ? hit([20, 20, 20]) : hit(P.dark);
-      if (segDist(u, av, 2.2, 3.0, 4.2, 4.0) < 0.7) return hit(P.claw, 1, 0, 0.9);
-      if (ell(u, av, 5.6, 4.1, 1.9, 1.5) < 1) {
-        if (u > 5.9 && Math.abs(av - 4.1) < 0.5 * e.open) return false;
-        return hit(P.claw, 1, 0.2);
+    },
+    steer(e, t, dt) {
+      const f = e.flock;
+      if (!f) return false;
+      if (e.slot === 0) {
+        // the leader flies straight on, easing back to the flock's way over time
+        f.dir += angleDiff(Math.atan2(STEER.dy, STEER.dx), f.dir) * Math.min(1, dt * 0.08);
+        STEER.dx = Math.cos(f.dir);
+        STEER.dy = Math.sin(f.dir);
+        STEER.turn = 1.5;
+        STEER.crowd = 0;
+        return true;
       }
-      const side = v > 0 ? 0 : Math.PI;
-      for (let i = 0; i < 4; i++) {
-        const ub = 1.0 - i * 1.2;
-        const ab = 4.5 - Math.abs(i - 1.5) * 0.2;
-        const jig = 0.6 * Math.sin(e.phase + i * 1.9 + side);
-        const ku = ub * 1.3 + 0.3 + jig * 0.5;
-        const ut = ub * 1.85 - 0.6 + jig;
-        if (segDist(u, av, ub, ab, ku, 7.3) < 0.5) return hit(P.shell, 1, 0, 0.85);
-        if (segDist(u, av, ku, 7.3, ut, 9.8) < 0.45) return hit(P.dark, 1, 0, 1.15);
+      const L = f.lead;
+      const k = scaleFor(L) * R.cell;
+      const rank = Math.ceil(e.slot / 2);
+      const side = e.slot % 2 ? 1 : -1;
+      const c = Math.cos(L.heading);
+      const s = Math.sin(L.heading);
+      const back = rank * 16 * k;
+      const lat = side * rank * 13 * k;
+      const sx = L.x - c * back - s * lat;
+      const sy = L.y - s * back + c * lat;
+      // fly at the leader's depth, so the V is all one size
+      e.z += (L.z - e.z) * Math.min(1, dt * 0.6);
+      // keep pace with the leader, and ease into the slot
+      const ease = Math.min(1, dt * 0.8);
+      let mx = f.vx * dt + (sx - e.x) * ease;
+      let my = f.vy * dt + (sy - e.y) * ease;
+      const cap = 18 * k * dt;
+      const m = Math.hypot(mx, my);
+      if (m > cap) {
+        mx *= cap / m;
+        my *= cap / m;
       }
-      return false;
+      e.x += mx;
+      e.y += my;
+      // face the way it moves while catching up, and the leader's way once in place
+      const gap = Math.hypot(sx - e.x, sy - e.y) / k;
+      const face = gap < 5 || m < 0.01 ? L.heading : Math.atan2(my, mx);
+      e.heading += angleDiff(face, e.heading) * Math.min(1, dt * 2);
+      // wingbeats ripple down the V
+      e.phase += angleDiff(L.phase - rank * 0.75, e.phase) * Math.min(1, dt * 1.5);
+      return HELD;
+    },
+    reset() {
+      craneFlocks.length = 0;
     },
   },
   {
     id: "dragons",
     label: "Dragon",
-    hint: "Tap to make the dragons breathe fire",
-    swatch: [222, 92, 40],
-    scale: 1.8,
-    radius: 35,
-    extent: 24, // visible size, without the fire: used to wrap around the screen edges
+    hint: "Click a tree to start a forest fire",
+    swatch: [222, 92, 70],
+    scale: 1.4,
+    radius: 21,
+    extent: 17, // visible size, without the fire: used to wrap around the screen edges
     keepInView: true, // so few of them that the sky could otherwise sit empty
-    backBokeh: true, // blurred dragons far behind, instead of in front
-    zRange: [0.72, 1], // always close to the viewer
+    noBokeh: true, // no blurred dragons behind the forest
+    zRange: [0.8, 1], // always close: more cells for the details, and brighter
     count: 3,
-    speed: 5,
-    turn: 0.45,
-    phaseRate: 2.2,
+    speed: 3.4,
+    turn: 0.4,
+    phaseRate: 1.35,
     mode: "flow",
-    rippleChars: "*",
-    onScare(e) {
-      // a startled dragon answers with fire
-      if (!(simTime < e.fireEnd)) startFire(e, simTime);
-    },
-    direction: 300,
-    spread: 0.25,
-    trail: { chars: "*·.'", color: [255, 150, 70], life: 1.2, at: [[-6, -1.5], [-6, 1.5]] },
+    direction: 80,
+    spread: 0.35,
+    trail: { chars: "'`.", color: [255, 200, 160], life: 1.4, at: [[-16, 0]] },
     variants: [
-      // red
-      { body: [[112, 44, 26], [214, 58, 34], [255, 136, 48]], wing: [[128, 36, 24], [255, 150, 62]], belly: [246, 190, 112], bone: [70, 26, 16], spine: [62, 22, 14], eye: [255, 230, 90], horn: [240, 222, 182] },
-      // bronze
-      { body: [[104, 60, 30], [186, 104, 44], [250, 172, 72]], wing: [[118, 62, 30], [246, 168, 76]], belly: [250, 214, 146], bone: [66, 38, 18], spine: [58, 32, 16], eye: [255, 240, 130], horn: [242, 228, 192] },
-      // ember
-      { body: [[130, 30, 24], [234, 56, 32], [255, 160, 56]], wing: [[146, 30, 26], [255, 132, 48]], belly: [255, 204, 124], bone: [80, 18, 14], spine: [70, 16, 12], eye: [255, 246, 150], horn: [246, 224, 180] },
+      // crimson
+      { body: [196, 62, 50], dark: [104, 26, 24], belly: [238, 176, 120], web: [150, 52, 46], tip: [236, 120, 84], horn: [240, 226, 196], eye: [255, 220, 100] },
+      // jade
+      { body: [58, 158, 118], dark: [24, 80, 60], belly: [206, 226, 170], web: [52, 126, 100], tip: [120, 214, 170], horn: [236, 232, 204], eye: [255, 226, 100] },
+      // pearl
+      { body: [222, 222, 234], dark: [130, 132, 152], belly: [250, 246, 238], web: [184, 186, 206], tip: [236, 238, 250], horn: [255, 246, 226], eye: [110, 190, 255] },
+      // midnight
+      { body: [70, 92, 160], dark: [30, 38, 76], belly: [170, 182, 220], web: [58, 76, 136], tip: [120, 150, 220], horn: [226, 230, 246], eye: [130, 230, 255] },
       // gold
-      { body: [[120, 72, 24], [218, 152, 40], [255, 214, 92]], wing: [[132, 70, 22], [255, 196, 78]], belly: [255, 236, 172], bone: [76, 44, 14], spine: [66, 38, 12], eye: [255, 120, 40], horn: [246, 232, 196] },
-      // rust
-      { body: [[92, 54, 34], [164, 82, 44], [234, 126, 58]], wing: [[100, 52, 32], [226, 116, 56]], belly: [236, 186, 124], bone: [56, 32, 20], spine: [48, 28, 18], eye: [255, 220, 100], horn: [236, 216, 180] },
+      { body: [214, 160, 64], dark: [112, 72, 24], belly: [250, 226, 160], web: [176, 124, 52], tip: [244, 200, 110], horn: [255, 246, 220], eye: [255, 120, 60] },
     ],
     prep(e, sway, t) {
-      // the wings stay spread: they beat, but never fold far
-      e.f = 0.62 + 0.38 * Math.cos(e.phase);
-      e.span = 19 * (0.72 + 0.28 * e.f);
-      e.wW = 0.42 * e.span;
-      e.wU = dragonLeading(0.42);
-      e.tw = t * 1.3 + e.seed;
-      // bank toward the viewer: flying sideways shows the flank, flying up or down shows the back
-      e.bank = clamp(Math.cos(e.heading) * 3, -1, 1);
-      e.hs = dragonSpine(DRAGON_SNOUT, e);
-      e.ft = t;
-      if (e.fireAt === undefined) e.fireAt = t + rand(2, 8);
-      if (t >= e.fireAt) startFire(e, t);
-      e.fire = t < e.fireEnd ? clamp(Math.min((t - e.fireStart) / 0.25, (e.fireEnd - t) / 0.45), 0, 1) : 0;
-      if (e.fire > 0) e.speedMod = 0.65;
+      // slow, deep wingbeats with long calm glides, like the cranes
+      const g = vnoise(t * 0.16, 2.3, e.seed);
+      const glide = clamp(g * 2.5 - 1.1, 0, 1);
+      const c = Math.cos(e.phase);
+      e.f = lerp(0.55 + 0.45 * c, 0.92, glide);
+      e.speedMod = 0.85 + 0.25 * c * (1 - glide);
+      e.sw = Math.sin(t * 0.7 + e.seed); // the neck and tail sway gently
+      e.tw = t * 0.9 + e.seed;
+      // seen very slightly from the side: the wing on the viewer's side looks bigger
+      e.near += ((Math.cos(e.heading) >= 0 ? 1 : -1) - (e.near || 0)) * 0.05;
+      e.near = e.near || 0;
+      const b = e.breath;
+      e.jaw = 0;
+      if (b) {
+        if (t < b.fireAt) e.jaw = 0.3 * clamp((t - b.t0) / (b.fireAt - b.t0), 0, 1);
+        else if (t < b.end) e.jaw = 1;
+        else e.jaw = Math.max(0, 1 - (t - b.end) * 3);
+      }
     },
     wobble(e, t) {
-      return 0.12 * Math.sin(t * 0.35 + e.seed * 2);
+      return 0.25 * Math.sin(t * 0.2 + e.seed * 2);
     },
     sample: sampleDragon,
-  },
-
-  {
-    id: "owls",
-    label: "Owl",
-    hint: "Tap to make the owls spread their wings",
-    swatch: [226, 176, 90],
-    scale: 1.55,
-    radius: 15,
-    count: 5,
-    speed: 0, // they stay on their branch
-    turn: 1,
-    phaseRate: 1,
-    mode: "wander",
-    retarget: [5, 9],
-    upright: true,
-    noBokeh: true,
-    noTrail: true,
-    rippleChars: "o",
-    direction: 0,
-    spread: 0,
-    trail: { chars: ".", color: [200, 180, 140], life: 1, at: [[0, 0]] },
-    variants: [
-      // great horned
-      { body: [176, 118, 62], dark: [100, 62, 30], light: [240, 196, 132], face: [214, 152, 86], eye: [255, 200, 20] },
-      // snowy
-      { body: [236, 240, 255], dark: [120, 136, 180], light: [255, 255, 255], face: [246, 248, 255], eye: [255, 220, 40] },
-      // barn
-      { body: [236, 164, 64], dark: [160, 100, 40], light: [255, 244, 226], face: [255, 250, 242], eye: [40, 24, 18] },
-      // tawny
-      { body: [214, 120, 46], dark: [120, 60, 22], light: [250, 200, 130], face: [236, 160, 92], eye: [255, 120, 20] },
-    ],
-    place(e) {
-      // somewhere around the edges, clear of the search bar and of each other
-      const half = 11 * scaleFor(e) * R.cell; // half its height, ear tufts to talons
-      const gap = 24 * scaleFor(e) * R.cell;
-      for (let tries = 0; tries < 60; tries++) {
-        const x = rand(R.W * 0.06, R.W * 0.94);
-        const y = rand(half + 56 * R.dpr, Math.max(half + 57 * R.dpr, R.H - half));
-        // keep clear of the clock, greeting and search bar in the middle
-        if (Math.abs(x - R.W / 2) < R.W * 0.3 && y + half > R.H * 0.28 && y - half < R.H * 0.62) continue;
-        if (entities.some((o) => o.A === e.A && !o.leaving && Math.hypot(o.x - x, o.y - y) < gap)) continue;
-        e.x = x;
-        e.y = y;
+        // tap a tree of the forest and the fire catches it, then spreads through the forest
+    onTap(x, y, t) {
+      const hitTree = forestTreeAt(x, y);
+      const e = nearestAnimal(x, y, (o) => !o.breath);
+      if (!e) {
+        if (hitTree && hitTree.tr.at < 0) hitTree.tr.at = t;
         return;
       }
+      e.breath = { x, y, t0: t, fireAt: t + 0.9, end: t + 2.8, tree: hitTree ? hitTree.tr : null };
+      addRipple(x, y, { dur: 0.9, maxR: 3, chars: "·", color: [255, 200, 150] });
     },
-    prep(e, sway, t) {
-      // eyes follow the cursor; without one, the owl looks around on its own
-      const hx = e.x;
-      const hy = e.y - 5 * scaleFor(e) * R.cell;
-      let gx = Math.sin(t * 0.3 + e.seed);
-      let gy = 0.3 * Math.sin(t * 0.23 + e.seed * 2);
-      if (pointer.active) {
-        gx = clamp((pointer.x - hx) / (260 * R.dpr), -1, 1);
-        gy = clamp((pointer.y - hy) / (260 * R.dpr), -1, 1);
+    steer(e, t, dt) {
+      // dragons give each other room: when two get close they drift gently apart
+      const k0 = scaleFor(e) * R.cell;
+      for (const o of liveAnimals()) {
+        if (o === e) continue;
+        const dx = e.x - o.x;
+        const dy = e.y - o.y;
+        const q = Math.hypot(dx, dy) / (30 * k0);
+        if (q < 1 && q > 0) {
+          const d = Math.hypot(dx, dy) || 1;
+          const push = (1 - q) * 20 * k0 * dt;
+          e.x += (dx / d) * push * 0.5;
+          e.y += (dy / d) * push + (dy >= 0 ? 1 : -1) * push * 0.5;
+        }
       }
-      e.lookV = lerp(e.lookV ?? 0, gx * 0.5, 0.08);
-      e.lookU = lerp(e.lookU ?? 0, -gy * 0.45, 0.08);
-      if (e.blinkAt === undefined) e.blinkAt = t + rand(1, 5);
-      if (t >= e.blinkAt) {
-        e.blinkEnd = t + 0.16;
-        e.blinkAt = t + rand(2.5, 7);
+      // keep well out of another dragon's fire
+      for (const o of liveAnimals()) {
+        if (o === e || !o.breath || t > o.breath.end) continue;
+        const f = dragonFlame(o, t);
+        const px = e.x - f.mx;
+        const py = e.y - f.my;
+        const along = px * f.c + py * f.s;
+        const lat = -px * f.s + py * f.c;
+        if (along > -6 * k0 && along < f.reach + 20 * k0 && Math.abs(lat) < 12 * k0) {
+          const side = lat >= 0 ? 1 : -1;
+          STEER.dx = -f.s * side;
+          STEER.dy = f.c * side;
+          STEER.boost = 2.2;
+          STEER.turn = 3;
+          STEER.crowd = 0;
+          return true;
+        }
       }
-      e.blink = t < e.blinkEnd;
-      e.open = clamp(e.scared * 2.2, 0, 1); // startled: wings spread
-      e.bob = Math.sin(t * 0.9 + e.seed) * 0.18; // breathing
+      const b = e.breath;
+      if (!b) return false;
+      if (t > b.end + 0.6) {
+        e.breath = null;
+        return false;
+      }
+      // turn to face the spot, slowing down while it breathes
+      const m = dragonMouth(e);
+      STEER.dx = b.x - m.x;
+      STEER.dy = b.y - m.y;
+      STEER.turn = 2.2;
+      STEER.boost = t < b.fireAt ? 0.6 : 0.3;
+      STEER.crowd = 0.5;
+      if (t >= b.fireAt && t < b.end) {
+        const f = dragonFlame(e, t);
+        // the tree catches once the flames reach it
+        if (b.tree && b.tree.at < 0 && t > b.fireAt + 0.35) b.tree.at = t;
+        const ex = f.mx + f.c * f.len;
+        const ey = f.my + f.s * f.len;
+        if (Math.random() < dt * 12) spark(ex, ey, { vx: f.c * 26 * R.dpr + rand(-12, 12) * R.dpr, vy: f.s * 26 * R.dpr - rand(6, 18) * R.dpr, grav: -12 * R.dpr, drag: 0.4, life: rand(1.2, 2.2), ch: "*·.", c: [255, 200, 120], a: 0.85, wob: 8 * R.dpr });
+      }
+      return true;
     },
-    sample: sampleOwl,
+    over(t) {
+      // the fire: a bright core of solid cells inside a flickering flurry of characters
+      for (const e of liveAnimals()) {
+        const b = e.breath;
+        if (!b || t < b.fireAt || t > b.end) continue;
+        const f = dragonFlame(e, t);
+        if (f.len < R.cell) continue;
+        const k = scaleFor(e) * R.cell;
+        const ci = f.mx / R.cell;
+        const cj = f.my / R.cell;
+        const Lc = f.len / R.cell;
+        const W = (4 * k) / R.cell;
+        const box = Lc + W + 1;
+        const tick = (t * 12) | 0;
+        for (let j = Math.floor(cj - box); j <= cj + box; j++) {
+          for (let i = Math.floor(ci - box); i <= ci + box; i++) {
+            const dx = i + 0.5 - ci;
+            const dy = j + 0.5 - cj;
+            const along = dx * f.c + dy * f.s;
+            if (along < 0 || along > Lc) continue;
+            const h = along / Lc;
+            const lat = Math.abs(-dx * f.s + dy * f.c);
+            const w = W * (0.15 + 0.85 * Math.pow(h, 0.6)) * (h > 0.85 ? 1 - (h - 0.85) * 3.5 : 1);
+            const turb = vnoise(along * 0.5 - t * 8, lat * 0.6 + e.seed, 9);
+            const edge = lat / (w * (0.75 + 0.5 * turb));
+            if (edge > 1) continue;
+            const heat = 1 - 0.7 * h - 0.6 * edge * edge + 0.1 * turb;
+            if (heat > 0.55) fxPaint(i, j, heat > 0.72 ? FIRE_CORE : FIRE_HOT, 0.95, true);
+            else {
+              const ch = FIRE_CHARS[(hash2(i, j, tick) * FIRE_CHARS.length) | 0];
+              fxInk(i, j, ch, heat > 0.32 ? FIRE_MID : FIRE_COOL, 0.9 * (1 - 0.4 * h));
+            }
+          }
+        }
+      }
+    },
   },
-
   {
     id: "bats",
     label: "Bat",
-    hint: "Tap to scatter the bats",
-    swatch: [150, 120, 200],
-    scale: 1.6,
-    radius: 11,
-    count: 12,
-    speed: 6,
-    turn: 2.2,
-    phaseRate: 12,
+    hint: "Click to light a lantern for the bats",
+    swatch: [160, 130, 220],
+    upright: true, // seen from the front, they never turn upside down
+    scale: 1.25,
+    radius: 12,
+    count: 10,
+    speed: 2.8,
+    turn: 1.4,
+    phaseRate: 6.2,
     mode: "wander",
-    hoverShy: true,
-    retarget: [1.2, 3],
-    rippleChars: "^",
+    retarget: [2, 4.5],
     direction: 0,
     spread: 1,
-    trail: { chars: "`'.", color: [150, 130, 190], life: 0.7, at: [[-2, 0]] },
+    trail: { chars: "`'.", color: [170, 150, 220], life: 1, at: [[-2, 0]] },
     variants: [
-      // violet
-      { body: [126, 96, 186], wing: [134, 98, 204], tip: [196, 168, 236], bone: [84, 60, 128] },
-      // blue
-      { body: [86, 112, 190], wing: [94, 124, 206], tip: [160, 190, 240], bone: [56, 72, 128] },
-      // plum
-      { body: [164, 88, 140], wing: [178, 92, 152], tip: [226, 164, 206], bone: [108, 56, 92] },
-      // slate teal
-      { body: [70, 146, 154], wing: [76, 160, 166], tip: [156, 214, 214], bone: [44, 96, 102] },
+      { body: [128, 104, 196], wing: [150, 122, 214], light: [196, 176, 240], ear: [255, 168, 196] },
+      { body: [92, 112, 196], wing: [108, 132, 214], light: [168, 190, 244], ear: [255, 176, 200] },
+      { body: [166, 96, 150], wing: [186, 112, 168], light: [228, 172, 214], ear: [255, 186, 206] },
+      { body: [84, 148, 160], wing: [98, 166, 176], light: [160, 214, 220], ear: [255, 180, 190] },
     ],
-    prep(e) {
-      e.f = 0.5 + 0.5 * Math.cos(e.phase);
-      e.span = 6 + 3.6 * e.f;
-      e.wW = 0.38 * e.span;
-      e.wU = batLeading(0.38);
+    prep(e, sway, t) {
+      e.flap = Math.sin(e.phase);
+      e.bob = 0.6 * Math.cos(e.phase);
+      // lean into turns as they flit about
+      e.tilt = lerp(e.tilt || 0, clamp(Math.cos(e.heading) * 0.22, -0.22, 0.22), 0.1);
+      e.blink = (t + e.seed * 0.29) % 3.7 < 0.13;
+      // warmed by a nearby lantern
+      let lit = 0;
+      for (const L of batLamps) if (L.on > 0) lit = Math.max(lit, L.on * clamp(1 - Math.hypot(e.x - L.x, e.y - L.y) / (24 * R.cell * settings.size), 0, 1));
+      e.lit = lit;
     },
-    sample: sampleBat,
+    sample(u, v, e) {
+      if (!batShape(u, v, e)) return false;
+      if (e.lit > 0) {
+        out.r = lerp(out.r, out.r * 1.25 + 40, e.lit);
+        out.g = lerp(out.g, out.g * 1.15 + 22, e.lit);
+        out.b = lerp(out.b, out.b * 0.95, e.lit);
+      }
+      return true;
+    },
+    shape(u, v, e) {
+      const P = e.pal;
+      u -= e.bob;
+      const av = Math.abs(v);
+      // big pointy ears with pink insides
+      if (u > 1.5 && u < 5.0) {
+        const x = (u - 1.5) / 3.5;
+        const half = 1.15 * Math.pow(1 - x, 0.85);
+        const cx = 1.35 + 0.45 * x;
+        if (Math.abs(av - cx) < half) return Math.abs(av - cx) < half * 0.5 && x < 0.75 ? hit(P.ear) : hit(P.body, 1, 0, 0.92);
+      }
+      // a round, fluffy little body with a big face
+      const d = ell(u, v, 0, 0, 2.8, 2.6);
+      if (d < 1) {
+        if (!e.blink) {
+          if (ell(u, av, 0.85, 0.75, 0.34, 0.34) < 1) return hit(WHITE);
+          if (ell(u, av, 0.55, 1.0, 0.85, 0.75) < 1) return hit([20, 18, 30]);
+        } else if (Math.abs(u - 0.45) < 0.3 && Math.abs(av - 1.0) < 0.7) return hit([20, 18, 30]);
+        if (ell(u, av, -0.45, 1.85, 0.45, 0.5) < 1) return hit(P.ear);
+        if (u < -0.75 && u > -1.45 && Math.abs(av - 0.38) < 0.2) return hit(WHITE); // tiny fangs
+        if (ell(u, v, -1.4, 0, 1.4, 1.5) < 1) return hit(P.light);
+        return hit(P.body, 1, 0, d > 0.78 ? 0.88 : 1);
+      }
+      // little feet
+      if (ell(u, av, -2.7, 0.65, 0.4, 0.35) < 1) return hit(P.body, 1, 0, 0.75);
+      // wings: rounded, with scalloped lower edges, beating up and down
+      if (av > 1.8) {
+        const w = av - 1.8;
+        const S = 7.2;
+        if (w < S) {
+          const s = w / S;
+          const lift = e.flap * 2.6 * s; // the tips travel furthest
+          const top = 1.6 + lift + 1.3 * Math.sin(Math.PI * Math.min(1, s * 1.25)) - 1.6 * s * s;
+          const frac = s * 3 - Math.floor(s * 3);
+          const bottom = -1.6 + lift + 1.6 * s + 1.4 * Math.pow(Math.sin(Math.PI * frac), 0.8) * (1 - 0.2 * s);
+          if (u < top && u > bottom) {
+            const fold = 0.72 + 0.28 * Math.abs(e.flap);
+            if (top - u < 0.5) return hit(P.body, 1, 0, fold);
+            return hit(P.wing, 1, 0, fold);
+          }
+        }
+      }
+      return false;
+    },
+    // tap: a little lantern lights up; the bats nearby come and circle round it
+    onTap(x, y, t) {
+      const lamp = { x, y, born: t, until: t + 9 };
+      batLamps.push(lamp);
+      if (batLamps.length > 2) batLamps.shift().until = t;
+      const free = liveAnimals().filter((e) => !e.lamp);
+      free.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+      const n = Math.min(free.length, 4 + ((Math.random() * 2) | 0));
+      // one merry-go-round: all the same way, spread evenly, on rings of different sizes
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const a0 = rand(0, TAU);
+      for (let q = 0; q < n; q++) {
+        const e = free[q];
+        const ring = q % 2;
+        e.lamp = { lamp, ang: a0 + (q / n) * TAU, rx: ring ? rand(25, 28) : rand(16, 18), ry: ring ? rand(15, 17) : rand(10, 11), w: dir * 0.6, until: lamp.until - rand(0, 1.2) };
+      }
+    },
+    steer(e, t, dt) {
+      const o = e.lamp;
+      if (!o) return false;
+      if (t > o.until) {
+        e.lamp = null;
+        e.target = e.heading = o.ang;
+        e.retargetAt = t + rand(1, 2.5);
+        return false;
+      }
+      const k = scaleFor(e) * R.cell;
+      o.ang += o.w * dt;
+      const tx = o.lamp.x + Math.cos(o.ang) * o.rx * k;
+      const ty = o.lamp.y + Math.sin(o.ang) * o.ry * k;
+      const dx = tx - e.x;
+      const dy = ty - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const v = clamp(d * 1.8, 2 * k, 24 * k) * dt;
+      e.x += (dx / d) * Math.min(v, d);
+      e.y += (dy / d) * Math.min(v, d);
+      e.heading = Math.atan2(dy, dx);
+      return HELD;
+    },
+    under(t) {
+      // the lantern's warm glow on the dark, under the bats
+      for (let q = batLamps.length - 1; q >= 0; q--) {
+        const L = batLamps[q];
+        const age = t - L.born;
+        const left = L.until - t;
+        if (left < -1.5) {
+          batLamps.splice(q, 1);
+          continue;
+        }
+        const on = Math.min(1, age * 2) * clamp((left + 1.5) / 1.5, 0, 1);
+        const flick = 0.9 + 0.1 * Math.sin(t * 7) * Math.sin(t * 3.1);
+        L.on = on * flick;
+        const ci = L.x / R.cell;
+        const cj = L.y / R.cell;
+        const rad = 16 * settings.size;
+        for (let j = Math.floor(cj - rad); j <= cj + rad; j++)
+          for (let i = Math.floor(ci - rad); i <= ci + rad; i++) {
+            const r = Math.hypot(i + 0.5 - ci, (j + 0.5 - cj) * 1.1) / rad;
+            if (r < 1) fxPaint(i, j, LAMP_GLOW, L.on * 0.32 * Math.pow(1 - r, 1.8), false);
+          }
+      }
+    },
+    over(t) {
+      // the lantern itself: a round paper lantern with a dark cap and ribs,
+      // and a few moths fluttering round it
+      for (const L of batLamps) {
+        if (!(L.on > 0)) continue;
+        const ci = L.x / R.cell;
+        const cj = L.y / R.cell + Math.sin(t * 1.3) * 0.3;
+        const sz = settings.size;
+        const rx = 3.2 * sz;
+        const ry = 3.9 * sz;
+        for (let j = Math.floor(cj - ry - 2); j <= cj + ry + 1; j++)
+          for (let i = Math.floor(ci - rx - 1); i <= ci + rx + 1; i++) {
+            const dx = (i + 0.5 - ci) / rx;
+            const dy = (j + 0.5 - cj) / ry;
+            const d = dx * dx + dy * dy;
+            if (d < 1) {
+              const rib = Math.abs(dy * ry) % (1.6 * sz) < 0.45;
+              fxPaint(i, j, d < 0.35 ? LAMP_CORE : rib ? LAMP_RIB : LAMP_BODY, L.on, true);
+            } else if (Math.abs(dx) < 0.45 && (Math.abs(dy + 1.08) < 0.12 * (3 / ry) + 0.1 || Math.abs(dy - 1.08) < 0.12 * (3 / ry) + 0.1)) fxPaint(i, j, LAMP_CAP, L.on, true);
+          }
+        fxInk(ci, cj - ry - 2, "|", LAMP_CAP, L.on * 0.9);
+        if (Math.random() < 0.1) spark(L.x + rand(-5, 5) * R.cell, L.y + rand(-5, 5) * R.cell, { vx: rand(-12, 12) * R.dpr, vy: rand(-12, 12) * R.dpr, wob: 16 * R.dpr, drag: 0.9, life: rand(1, 2), ch: pick(["·", "°", "'"]), c: [255, 236, 190], a: 0.8 });
+      }
+    },
+    reset() {
+      batLamps.length = 0;
+    },
   },
-
   {
     id: "shoal",
     label: "Fish",
-    hint: "Tap to scatter the shoals",
+    hint: "Click the water to drop a fishing hook",
     swatch: [90, 170, 230],
-    scale: 1.5,
-    radius: 4, // must cover the tail tip (3.4 units back)
+    side: true, // seen from the side
+    tilt: 0.8,
+    scale: 1.9,
+    radius: 5,
     extent: 5,
-    count: 56,
-    speed: 7,
-    turn: 3,
-    phaseRate: 14,
+    count: 36,
+    speed: 3.6,
+    turn: 1.8,
+    phaseRate: 7,
     mode: "school",
-    hoverShy: true,
-    rippleChars: "°",
-    direction: 0,
-    spread: 0.6,
-    trail: { chars: "°.", color: [140, 190, 230], life: 0.8, at: [[-3, 0]] },
+    direction: 90,
+    spread: 0.45,
+    trail: { chars: "°.", color: [140, 190, 230], life: 1, at: [[-3, 0]] },
     variants: [
-      // sardines
-      { back: [70, 112, 176], belly: [206, 220, 240], fin: [150, 172, 206] },
+      // blue
+      { back: [70, 130, 214], belly: [210, 230, 250], fin: [150, 190, 240] },
       // neon tetras
-      { back: [40, 72, 124], belly: [176, 198, 226], fin: [120, 150, 192], stripe: [70, 210, 255], rear: [240, 54, 66] },
+      { back: [50, 86, 150], belly: [196, 214, 236], fin: [130, 164, 214], stripe: [80, 220, 255], rear: [246, 70, 84] },
       // gold
-      { back: [204, 150, 40], belly: [255, 224, 126], fin: [242, 192, 92] },
-      // green
-      { back: [56, 150, 128], belly: [190, 240, 220], fin: [130, 202, 180] },
+      { back: [236, 170, 56], belly: [255, 232, 150], fin: [255, 204, 110] },
+      // mint
+      { back: [66, 176, 146], belly: [200, 246, 226], fin: [140, 220, 196] },
     ],
     setup(e) {
       if (e.bokeh) return;
@@ -684,674 +1305,559 @@ const ANIMALS = [
       }
     },
     prep(e) {
-      e.flick = 0.55 * Math.sin(e.phase);
+      e.flick = Math.sin(e.phase);
     },
-    sample: sampleMinnow,
-  },
-
-  {
-    id: "wolves",
-    label: "Wolf",
-    hint: "Tap to send the wolves running",
-    swatch: [176, 186, 206],
-    scale: 1.3,
-    radius: 13,
-    extent: 14,
-    count: 4,
-    speed: 4.2,
-    turn: 0,
-    phaseRate: 5.5,
-    mode: "walk",
-    upright: true,
-    noTrail: true,
-    backBokeh: true,
-    rippleChars: "*",
-    direction: 90,
-    spread: 0,
-    trail: { chars: ".", color: [200, 210, 230], life: 1, at: [[0, 0]] },
-    variants: [
-      // grey
-      { back: [96, 100, 112], coat: [158, 160, 168], belly: [222, 220, 214], dark: [46, 46, 54], eye: [246, 196, 70] },
-      // arctic
-      { back: [178, 188, 204], coat: [218, 224, 234], belly: [248, 248, 252], dark: [96, 104, 120], eye: [236, 186, 80] },
-      // black, with a cold sheen so it still reads on the dark
-      { back: [52, 54, 70], coat: [84, 88, 110], belly: [128, 130, 148], dark: [24, 24, 30], eye: [255, 204, 60] },
-      // timber
-      { back: [116, 80, 52], coat: [180, 128, 80], belly: [234, 210, 176], dark: [62, 40, 26], eye: [250, 214, 90] },
-    ],
-    setup(e) {
-      if (e.bokeh) {
-        e.lane = 0;
-      } else {
-        const n = entities.filter((o) => o.A === e.A && !o.leaving && !o.bokeh).length;
-        e.lane = 1 + (n % 3);
-        e.z = [0, 0.4, 0.7, 1][e.lane];
+    sample(u, v, e) {
+      const P = e.pal;
+      if (u > 2.6 || u < -4 || Math.abs(v) > 2.6) return false;
+      // a little fan of a tail, flicking
+      if (u < -1.7) {
+        const t = -1.7 - u;
+        const tv = v - e.flick * t * 0.35;
+        if (t < 2.1 && Math.abs(tv) < 0.35 + t * 0.62 && !(t > 1.4 && Math.abs(tv) < (t - 1.4) * 0.9)) return hit(P.fin, 0.95);
+        return false;
       }
-      e.dir = Math.random() < 0.5 ? 1 : -1;
-      e.y = wolfFeetY(e);
-    },
-    onScare(e) {
-      // bolt away from the tap
-      e.dir = e.scareX >= 0 ? 1 : -1;
-      e.st = "walk";
-      e.until = simTime + rand(4, 8);
-    },
-    prep: prepWolf,
-    sample: sampleWolf,
-  },
-
-  {
-    id: "bears",
-    label: "Bear",
-    hint: "Tap to wake the bears for a moment",
-    swatch: [176, 116, 70],
-    scale: 2.1,
-    radius: 12,
-    count: 3,
-    speed: 0, // fast asleep
-    turn: 1,
-    phaseRate: 1,
-    mode: "wander",
-    retarget: [5, 9],
-    upright: true,
-    noBokeh: true,
-    noTrail: true,
-    rippleChars: "z",
-    direction: 0,
-    spread: 0,
-    trail: { chars: ".", color: [200, 180, 140], life: 1, at: [[0, 0]] },
-    variants: [
-      // brown
-      { fur: [136, 88, 52], dark: [78, 48, 28], light: [168, 114, 70], muzzle: [204, 158, 110] },
-      // black bear, a little blue in the shine so it holds up on the dark
-      { fur: [86, 80, 100], dark: [40, 38, 48], light: [124, 118, 142], muzzle: [186, 146, 108] },
-      // polar
-      { fur: [222, 222, 214], dark: [160, 164, 170], light: [246, 246, 240], muzzle: [236, 232, 222] },
-      // cinnamon
-      { fur: [178, 108, 58], dark: [104, 60, 30], light: [214, 146, 88], muzzle: [230, 180, 128] },
-    ],
-    setup(e) {
-      // two planes of forest floor; bears lie on them at the foot of a tree
-      const n = entities.filter((o) => o.A === e.A && !o.leaving).length;
-      e.lane = n % 2 ? 0 : 1;
-      e.z = e.lane ? 1 : 0.5;
-      e.dir = Math.random() < 0.5 ? 1 : -1;
-      const k = scaleFor(e) * R.cell;
-      let x = rand(12 * k, R.W - 12 * k);
-      for (let tries = 0; tries < 60; tries++) {
-        x = rand(12 * k, R.W - 12 * k);
-        if (!entities.some((o) => o.A === e.A && !o.leaving && o.lane === e.lane && Math.abs(o.x - x) < 30 * k)) break;
+      // a round body, a tiny fin on top
+      const d = ell(u, v, 0.2, 0, 2.3, 1.75);
+      if (d >= 1) {
+        if (u > -1 && u < 0.6 && v < 0 && v > -2.35 + (u + 1) * 0.45) return hit(P.fin, 0.9);
+        return false;
       }
-      e.x = x;
-      e.y = (bearGroundRow(e.lane, x / R.cell, R.rows) - 4 * scaleFor(e)) * R.cell;
+      // a big eye with a glint
+      if (ell(u, v, 1.25, -0.35, 0.36, 0.36) < 1) return hit(WHITE);
+      if (ell(u, v, 1.15, -0.25, 0.62, 0.62) < 1) return hit([16, 18, 28]);
+      if (P.stripe && Math.abs(v - 0.05) < 0.38 && u < 0.6) return hit(P.stripe, 1, 0.3, 1.15);
+      if (P.rear && u < -0.8 && v > 0.2) return hit(P.rear);
+      return hit(v > 0.35 ? P.belly : P.back, 1, 0.08, d > 0.75 ? 0.88 : 1);
     },
-    onScare(e) {
-      e.wakeUntil = simTime + rand(2.5, 3.5);
+    // tap: a fishing hook drops in. A fish comes to sniff the bait, bites,
+    // and gets yanked straight up and off the screen, flailing
+    onTap(x, y, t) {
+      if (fishHooks.some((h) => h.stage !== "gone" && Math.abs(h.x - x) < 20 * R.dpr)) return;
+      fishHooks.push({ x, y, born: t, stage: "drop", hy: -2 * R.cell, fish: null, at: t, vy: 0 });
+      if (fishHooks.length > 3) fishHooks.shift();
     },
-    prep: prepBear,
-    sample: sampleBear,
+    tick(t, dt) {
+      for (let q = fishHooks.length - 1; q >= 0; q--) {
+        const h = fishHooks[q];
+        const age = t - h.at;
+        if (h.stage === "drop") {
+          // falls in fast, settles with a little bounce
+          const p = Math.min(1, (t - h.born) / 0.7);
+          const ease = 1 - Math.pow(1 - p, 3) + Math.sin(p * Math.PI) * 0.06;
+          h.hy = lerp(-2 * R.cell, h.y, ease);
+          if (p >= 1) {
+            h.stage = "wait";
+            h.at = t;
+            // the nearest fish gets curious
+            const e = nearestAnimal(h.x, h.y, (o) => !o.hooked && !o.sniff);
+            if (e) {
+              e.sniff = h;
+              h.fish = e;
+            }
+          }
+        } else if (h.stage === "wait") {
+          h.hy = h.y + Math.sin(age * 2.2) * 0.4 * R.cell;
+          if (age > 9 || (h.fish && !entities.includes(h.fish))) {
+            // nobody bit: reel it back up slowly
+            if (h.fish) h.fish.sniff = null;
+            h.fish = null;
+            h.stage = "reel";
+            h.at = t;
+          }
+        } else if (h.stage === "bite") {
+          // a few frantic tugs before the yank
+          h.hy = h.y + Math.sin(age * 40) * 0.5 * R.cell;
+          const e = h.fish;
+          if (age > 0.4) {
+            h.stage = "yank";
+            h.at = t;
+            h.vy = 0;
+            // the rest of the school bolts
+            for (const o of liveAnimals()) {
+              if (o === e) continue;
+              const dx = o.x - h.x;
+              const dy = o.y - h.y;
+              const d = Math.hypot(dx, dy) || 1;
+              if (d < tapReach() * 1.4) o.flash = { until: t + rand(0.6, 0.9), dir: Math.atan2(dy, dx), power: 1 - d / (tapReach() * 1.4) };
+            }
+            for (let n = 0; n < 8; n++) spark(h.x, h.hy, { vx: rand(-60, 60) * R.dpr, vy: -rand(20, 80) * R.dpr, grav: 120 * R.dpr, drag: 0.7, life: rand(0.6, 1.1), ch: pick(["'", "°", ".", "o"]), c: [190, 220, 255], a: 0.9 });
+          }
+        } else if (h.stage === "yank") {
+          // abruptly, ridiculously fast, straight up
+          h.vy += 5200 * R.dpr * dt;
+          h.hy -= (380 * R.dpr + h.vy) * dt;
+          if (h.hy < -40 * R.cell) {
+            h.stage = "gone";
+            h.at = t;
+            const e = h.fish;
+            if (e) entities = entities.filter((o) => o !== e);
+            // a new fish swims in a little later
+            h.respawnAt = t + 3;
+          }
+        } else if (h.stage === "reel") {
+          h.hy -= 160 * R.dpr * dt;
+          if (h.hy < -3 * R.cell) {
+            h.stage = "gone";
+            h.at = t;
+          }
+        } else if (h.stage === "gone") {
+          if (h.respawnAt && t > h.respawnAt) {
+            h.respawnAt = 0;
+            syncPopulation();
+          }
+          if (t - h.at > 4) fishHooks.splice(q, 1);
+        }
+      }
+    },
+    steer(e, t, dt) {
+      const h = e.sniff;
+      if (h) {
+        if (h.stage === "wait") {
+          // swim up to the bait, hesitate, nibble... and bite
+          const m = spritePoint(e, 2.4, 0.3, FISH_PT);
+          const dx = h.x - m.x;
+          const dy = h.hy + 0.9 * R.cell - m.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const k = scaleFor(e) * R.cell;
+          if (d < 0.8 * k) {
+            if (!e.nibbleAt) e.nibbleAt = t;
+            if (t - e.nibbleAt > 0.8) {
+              h.stage = "bite";
+              h.at = t;
+              e.hooked = h;
+              e.sniff = null;
+              return HELD;
+            }
+          }
+          const v = clamp(d * 1.6, 0.6 * k, 9 * k) * dt;
+          e.x += (dx / d) * Math.min(v, d);
+          e.y += (dy / d) * Math.min(v, d);
+          e.heading = dx >= 0 ? 0 : Math.PI;
+          e.face += clamp((dx >= 0 ? 1 : -1) - e.face, -dt * 3, dt * 3);
+          return HELD;
+        }
+        e.sniff = null;
+      }
+      const hk = e.hooked;
+      if (hk) {
+        // hanging from the hook by the mouth, head up, flailing wildly
+        const k = scaleFor(e) * R.cell;
+        const wild = hk.stage === "yank" ? 1 : 0.5;
+        e.ang = -Math.PI / 2 + Math.sin(t * 26) * 0.55 * wild + (hk.stage === "yank" ? Math.sin(t * 9) * 0.4 : 0);
+        e.phase += dt * 40;
+        e.x = hk.x + Math.sin(t * 31) * 0.6 * k * wild;
+        e.y = hk.hy + 3.2 * k;
+        if (hk.stage === "yank" && Math.random() < dt * 30) spark(e.x + rand(-2, 2) * k, e.y + rand(0, 4) * k, { vx: rand(-40, 40) * R.dpr, vy: rand(-20, 40) * R.dpr, grav: 160 * R.dpr, life: rand(0.4, 0.8), ch: pick(["'", ".", "°"]), c: [190, 220, 255], a: 0.85 });
+        return HELD;
+      }
+      const f = e.flash;
+      if (!f) return false;
+      if (t > f.until) {
+        e.flash = null;
+        return false;
+      }
+      const left = clamp((f.until - t) / 0.8, 0, 1);
+      STEER.dx = Math.cos(f.dir);
+      STEER.dy = Math.sin(f.dir);
+      STEER.boost = 1 + 5 * left * (0.5 + 0.5 * f.power);
+      STEER.turn = 9;
+      STEER.crowd = 0;
+      return true;
+    },
+    over(t) {
+      for (const h of fishHooks) {
+        if (h.stage === "gone") continue;
+        const ci = Math.floor(h.x / R.cell);
+        const hj = h.hy / R.cell;
+        // the line, from the top of the screen down to the hook
+        for (let j = 0; j < hj - 1; j++) fxInk(ci, j, "|", FISH_LINE, 0.55, true);
+        // a little J-shaped hook, with a wriggling pink worm on it
+        const j0 = Math.floor(hj);
+        fxPaint(ci, j0 - 1, HOOK_STEEL, 1, true);
+        fxPaint(ci, j0, HOOK_STEEL, 1, true);
+        fxPaint(ci, j0 + 1, HOOK_STEEL, 1, true);
+        fxPaint(ci - 1, j0 + 2, HOOK_STEEL, 1, true);
+        fxPaint(ci - 2, j0 + 1, HOOK_STEEL, 1, true);
+        if (!h.fish || !h.fish.hooked) {
+          const w = Math.sin(t * 7) > 0 ? 1 : 0;
+          fxPaint(ci - 1 + w, j0 + 2, FISH_WORM, 1, true);
+          fxPaint(ci - w, j0 + 3, FISH_WORM, 1, true);
+        }
+        const e = h.fish;
+        if (e && e.hooked) {
+          // a big "!" popping up beside the poor fish
+          const k = scaleFor(e) * R.cell;
+          const bx = e.x / R.cell + 3.5 * (k / R.cell) + 1;
+          const by = (e.y - 3 * k) / R.cell + Math.sin(t * 22) * 0.4;
+          const n = h.stage === "yank" ? 2 : 1;
+          for (let m = 0; m < n; m++) {
+            const x = bx + m * 2;
+            for (let r = 0; r < 3; r++) fxPaint(x, by + r, FISH_ALARM, 1, true);
+            fxPaint(x, by + 4, FISH_ALARM, 1, true);
+          }
+        } else if (e && e.sniff && e.nibbleAt) {
+          fxInk(e.x / R.cell + 1.5, (e.y - 3.5 * scaleFor(e) * R.cell) / R.cell, "?", [210, 226, 255], 0.9);
+        }
+      }
+    },
+    reset() {
+      for (const h of fishHooks) if (h.fish) h.fish.sniff = h.fish.hooked = null;
+      fishHooks.length = 0;
+    },
   },
 ];
 
-/* ---------- animals added from the extension: dragons, owls, bats, fish, wolves, bears ---------- */
 
-/* ---------- dragon ---------- */
 
-const DRAGON_SNOUT = 16.2;
-const FIRE_HOT = [255, 228, 130];
-const FIRE_MID = [255, 124, 30];
-const FIRE_COOL = [220, 36, 20];
-const DG = [0, 0, 0]; // reused gradient colour, read straight away by hit()/glyph()
 
-function grad2(a, b, t) {
-  DG[0] = lerp(a[0], b[0], t);
-  DG[1] = lerp(a[1], b[1], t);
-  DG[2] = lerp(a[2], b[2], t);
-  return DG;
+
+
+
+
+
+
+
+
+
+
+
+
+/* ---------- frogs: flies and tongues ---------- */
+
+const frogFlies = []; // { x, y, bx, by, born, ph, hunter, caught, gone }
+const FROG_TONGUE = [255, 122, 152];
+const FROG_OUT = 0.16; // seconds for the tongue to shoot out
+const FROG_BACK = 0.3; // and to come back with the fly
+const FROG_PT = { x: 0, y: 0 };
+/* ---------- END frogs */
+
+
+
+
+/* ---------- dragonflies: something to look at ---------- */
+
+const dragonSpots = []; // { x, y, born, until }
+/* ---------- END dragonflies */
+
+
+
+/* ---------- cranes: flying in a V ---------- */
+
+const craneFlocks = []; // { lead, members, born, until, dir, px, py, vx, vy }
+/* ---------- END cranes */
+
+
+
+
+
+
+
+
+
+/* ---------- bats: a lantern in the dark ---------- */
+
+const batLamps = []; // { x, y, born, until, on }
+const LAMP_GLOW = [255, 196, 110];
+const LAMP_CORE = [255, 244, 196];
+const LAMP_BODY = [255, 176, 84];
+const LAMP_CAP = [120, 70, 50];
+const LAMP_RIB = [236, 140, 70];
+
+// the bat's own drawing; the animal's sampler adds the lantern's warm light on top
+function batShape(u, v, e) {
+  return ANIMAL_BY_ID.bats.shape(u, v, e);
+}
+/* ---------- END bats */
+
+/* ---------- jellyfish: waves of light ---------- */
+
+const jellyWaves = []; // { x, y, born, lit }
+const JELLY_LIGHT = [200, 226, 255];
+/* ---------- END jellyfish */
+
+
+
+
+
+/* ---------- butterflies: tap-grown flowers ---------- */
+
+const flowers = [];
+const FLOWER_COLOURS = [
+  [255, 168, 200],
+  [255, 236, 242],
+  [196, 172, 255],
+  [255, 196, 120],
+  [150, 200, 255],
+];
+const FLOWER_HEART = [255, 214, 92];
+const FLOWER_LEAF = [86, 156, 92];
+const FLOWER_STEM = [110, 176, 104];
+
+// time for the stem to grow from the bottom of the screen up to the bloom
+function flowerGrowTime(fl) {
+  return 0.8 + Math.min(2.2, (R.H - fl.y) / (380 * R.dpr));
 }
 
-function grad3(a, b, c, t) {
-  return t < 0.5 ? grad2(a, b, t * 2) : grad2(b, c, t * 2 - 1);
+// a flower that grows from the bottom of the screen: the stem rises, leaves unfold
+// along it, then the bloom opens where you clicked. At the end it wilts away.
+function drawFlower(fl, age) {
+  const size = settings.size;
+  const grow = flowerGrowTime(fl);
+  const close = clamp((fl.life - age) / 1.8, 0, 1);
+  const a = Math.min(1, age * 4) * Math.min(1, close * 1.5);
+  const ci = fl.x / R.cell;
+  const top = fl.y / R.cell;
+  const base = R.rows + 1;
+  const H = base - top;
+  // the stem, growing upward with a gentle curve and sway
+  const g = clamp(age / grow, 0, 1);
+  const reach = H * (1 - Math.pow(1 - g, 2.2));
+  const sway = (j) => {
+    const s = (base - j) / H; // 0 at the bottom, 1 at the bloom
+    return Math.sin(s * Math.PI) * fl.bend + Math.sin(age * 0.9 + s * 2) * 0.35 * s;
+  };
+  let prev = Math.round(ci + sway(base));
+  for (let q = 0; q <= reach; q++) {
+    const j = base - q;
+    const x = Math.round(ci + sway(j));
+    fxInk(x, j, x > prev ? "/" : x < prev ? "\\" : "|", FLOWER_STEM, a * 0.95, false);
+    // leaves unfold in turn as the stem passes them
+    const s = q / H;
+    for (const L of fl.leaves) {
+      if (Math.abs(s - L.at) > 0.5 / H) continue;
+      const open = clamp((reach / H - L.at) * 6, 0, 1);
+      for (let k = 1; k <= Math.round(3 * open * size); k++) fxPaint(x + L.side * k, j - Math.round(k * 0.45), FLOWER_LEAF, a * (k === 1 ? 0.95 : 0.8), false);
+    }
+    prev = x;
+  }
+  if (g < 1) return;
+  // the bloom: five round petals around a golden heart, opening with a little bounce
+  const t2 = age - grow;
+  const open = t2 < 0.9 ? 1 - Math.pow(1 - t2 / 0.9, 3) * Math.cos((t2 / 0.9) * 4) : 1;
+  const gsz = clamp(open, 0, 1.12) * (0.35 + 0.65 * close) * size * 0.95;
+  if (gsz <= 0.05) return;
+  const bx = ci + sway(top);
+  const spin = fl.spin + age * 0.05;
+  const R0 = 4 * gsz;
+  for (let j = Math.floor(top - R0 - 1); j <= top + R0 + 1; j++) {
+    for (let i = Math.floor(bx - R0 - 1); i <= bx + R0 + 1; i++) {
+      const dx = i + 0.5 - bx;
+      const dy = j + 0.5 - top;
+      const r = Math.hypot(dx, dy);
+      if (r < 0.9 * gsz) {
+        fxPaint(i, j, FLOWER_HEART, a, false);
+        continue;
+      }
+      const ang = Math.atan2(dy, dx) - spin;
+      const pa = (Math.round((ang / TAU) * 5) / 5) * TAU;
+      const rx = dx * Math.cos(spin) + dy * Math.sin(spin);
+      const ry = -dx * Math.sin(spin) + dy * Math.cos(spin);
+      const pd = Math.hypot(rx - Math.cos(pa) * 1.9 * gsz, ry - Math.sin(pa) * 1.9 * gsz) / (1.45 * gsz);
+      if (pd < 1) fxPaint(i, j, pd > 0.7 ? mix(fl.c, [0, 0, 0], 0.22) : r < 1.5 * gsz ? mix(fl.c, WHITE, 0.4) : fl.c, a, false);
+    }
+  }
 }
+/* ---------- END butterflies */
 
-function startFire(e, t) {
-  e.fireStart = t;
-  e.fireEnd = t + rand(1.3, 2.4);
-  e.fireAt = e.fireEnd + rand(5, 12);
-}
 
-// lateral offset of the backbone: the tail and neck ripple, the body stays put
-function dragonSpine(u, e) {
-  if (u < -4) return 2.2 * ((-4 - u) / 20) * Math.sin(e.tw - u * 0.28);
-  if (u > 4) return 0.9 * ((u - 4) / 10) * Math.sin(e.tw * 0.7 + 1.2 - u * 0.2);
+
+
+/* ---------- fish: gone fishing ---------- */
+
+const fishHooks = []; // { x, y, born, stage, hy, fish, at, vy, respawnAt }
+const FISH_PT = { x: 0, y: 0 };
+const FISH_LINE = [200, 210, 226];
+const HOOK_STEEL = [196, 204, 218];
+const FISH_WORM = [255, 128, 150];
+const FISH_ALARM = [255, 224, 96];
+/* ---------- END shoal */
+
+
+
+
+
+
+/* ---------- dragons ----------
+   Seen from above (and very slightly from the side), gliding like the cranes
+   on big membranous wings. +u toward the head (snout at u = 12.8), v lateral. */
+
+const DRAGON_PT = { x: 0, y: 0 };
+const FIRE_CORE = [255, 248, 214];
+const FIRE_HOT = [255, 214, 96];
+const FIRE_MID = [255, 150, 50];
+const FIRE_COOL = [236, 76, 40];
+const FIRE_CHARS = "*+x·°";
+const DRAGON_FLAME = { mx: 0, my: 0, c: 1, s: 0, len: 0, reach: 0 };
+
+// lateral sway of the neck and tail
+function dragonSway(u, e) {
+  if (u > 4) return 0.5 * e.sw * sq((u - 4) / 8);
+  if (u < -4) return 1.4 * ((-4 - u) / 13) * Math.sin(e.tw + u * 0.35);
   return 0;
 }
 
-// leading edge of the wing, s = 0 at the shoulder, 1 at the tip
-function dragonLeading(s) {
-  return 3.6 + 3.0 * Math.sin(s * Math.PI * 0.9) - 5.2 * s * s;
+/* The wing, built like a bat's: an arm from the shoulder to the elbow and the
+   wrist (with a small thumb claw), then four long fingers fanning back, the
+   membrane stretched between them in scallops and attached along the flank.
+   Points are (u, w): w runs out from the body side, at full spread. */
+const WING_SPAN = 13;
+const WING = (() => {
+  const S = WING_SPAN;
+  const sh = [1.6, 0];
+  const el = [3.8, 0.3 * S];
+  const wr = [2.7, 0.52 * S];
+  const tips = [[-1.4, 1.0 * S], [-4.3, 0.86 * S], [-6.0, 0.64 * S], [-6.5, 0.38 * S]];
+  const attach = [-5.4, 0.02 * S];
+  const fan = tips.concat([attach]).map((p) => ({ p, ang: Math.atan2(p[1] - wr[1], p[0] - wr[0]), len: Math.hypot(p[0] - wr[0], p[1] - wr[1]) }));
+  return { sh, el, wr, tips, attach, fan };
+})();
+
+function inTri(px, py, a, b, c) {
+  const d1 = (px - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (py - b[1]);
+  const d2 = (px - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (py - c[1]);
+  const d3 = (px - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (py - a[1]);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+
+// 0 nothing, 1 membrane (with how far out, in out.r), 2 bone, 3 claw
+const WING_HIT = { kind: 0, depth: 0 };
+function dragonWingAt(u, ws) {
+  const W = WING;
+  const H = WING_HIT;
+  H.kind = 0;
+  if (ws < -0.3 || ws > WING_SPAN + 1.2 || u > 4.6 || u < -7.6) return H;
+  // bones: the arm, and the fingers reaching slightly past the membrane to a claw
+  if (segDist(u, ws, W.sh[0], W.sh[1], W.el[0], W.el[1]) < 0.55 || segDist(u, ws, W.el[0], W.el[1], W.wr[0], W.wr[1]) < 0.48) return ((H.kind = 2), H);
+  if (segDist(u, ws, W.wr[0], W.wr[1], W.wr[0] + 0.9, W.wr[1] + 0.5) < 0.3) return ((H.kind = 3), H); // thumb claw
+  for (const t of W.tips) {
+    const dx = t[0] - W.wr[0];
+    const dy = t[1] - W.wr[1];
+    const L = Math.hypot(dx, dy);
+    const ex = t[0] + (dx / L) * 0.7;
+    const ey = t[1] + (dy / L) * 0.7;
+    const d = segDist(u, ws, W.wr[0], W.wr[1], ex, ey);
+    if (d < 0.32) return ((H.kind = Math.hypot(u - t[0], ws - t[1]) < 0.75 && Math.hypot(u - W.wr[0], ws - W.wr[1]) > L ? 3 : 2), H);
+  }
+  // membrane: the triangles by the arm, and the fan between the fingers
+  if (inTri(u, ws, W.sh, W.el, W.wr) || inTri(u, ws, W.sh, W.wr, W.attach)) {
+    H.kind = 1;
+    H.depth = 0.25;
+    return H;
+  }
+  const ang = Math.atan2(ws - W.wr[1], u - W.wr[0]);
+  const d = Math.hypot(u - W.wr[0], ws - W.wr[1]);
+  for (let k = 0; k < W.fan.length - 1; k++) {
+    const A = W.fan[k];
+    const B = W.fan[k + 1];
+    // angles sweep from the outer finger round to the flank
+    let a0 = A.ang;
+    let a1 = B.ang;
+    let x = ang;
+    if (a1 < a0) a1 += TAU;
+    if (x < a0) x += TAU;
+    if (x > a1) continue;
+    const fr = (x - a0) / (a1 - a0 || 1);
+    // each panel of membrane is pulled in between the fingertips
+    const scallop = k === W.fan.length - 2 ? 0.12 : 0.24;
+    const r = lerp(A.len, B.len, fr) * (1 - scallop * Math.sin(Math.PI * fr));
+    if (d < r) {
+      H.kind = 1;
+      H.depth = d / r;
+      return H;
+    }
+    return H;
+  }
+  return H;
 }
 
 function sampleDragon(u, v, e) {
+  if (u < -19 || u > 14.5) return false;
   const P = e.pal;
-  if (u < -26 || u > 35 || Math.abs(v) > 3 + e.span) return false;
+  const vv = v - dragonSway(u, e);
+  const av = Math.abs(vv);
+  const nearSide = Math.sign(v || 1) === Math.sign(e.near || 1) ? 1 : 0;
+  const tilt = Math.abs(e.near || 0);
+  const side = nearSide ? 1 + 0.08 * tilt : 1 - 0.1 * tilt;
 
-  // fire, streaming from the snout
-  if (u > DRAGON_SNOUT) {
-    if (e.fire <= 0) return false;
-    const x = u - DRAGON_SNOUT;
-    const L = 5 + 13 * e.fire;
-    if (x > L) return false;
-    const h = x / L;
-    const cv = e.hs + 0.6 * Math.sin(x * 0.5 - e.ft * 9) * h;
-    const hw = 0.6 + x * 0.38;
-    const n = vnoise(x * 0.7 - e.ft * 14, v * 0.9, e.seed);
-    const d = Math.abs(v - cv) / (hw * (0.55 + 0.75 * n));
-    if (d > 1) return false;
-    const heat = clamp(h * 0.8 + d * 0.45, 0, 1);
-    const fc = grad3(FIRE_HOT, FIRE_MID, FIRE_COOL, heat);
-    if (heat < 0.42) return hit(fc, e.fire, 0.5, 1.15); // a solid, glowing core
-    return glyph(heat < 0.65 ? "*%&" : "^~'.", fc, e.fire * (1 - h * 0.55));
+  // head: a long skull, brow ridges over glowing eyes, nostrils, two pairs of horns
+  if (u > 8) {
+    if (ell(u, av, 10.5, 0.72, 0.38, 0.3) < 1) return hit(P.eye, 1, 0.3, 1.2);
+    if (segDist(u, av, 9.9, 0.95, 11.1, 0.75) < 0.22) return hit(P.dark, 1, 0, side);
+    if (u > 12.4 && u < 12.9 && Math.abs(av - 0.35) < 0.16) return hit(P.dark);
+    const jaw = 0.3 * (e.jaw || 0);
+    if (ell(u, vv, 10.0, 0, 1.9, 1.25 + jaw) < 1 || (u > 10.5 && u < 13.3 && av < (0.95 + jaw) * (1 - (u - 10.5) / 3.6))) {
+      if (u > 12 && av < 0.18 && e.jaw > 0.3) return hit(FIRE_HOT);
+      return hit(P.body, 1, 0.06, (av < 0.3 ? 1.1 : 1) * side);
+    }
   }
+  if (segDist(u, av, 9.2, 0.75, 7.0, 1.9) < 0.3 || segDist(u, av, 7.0, 1.9, 6.0, 2.0) < 0.22) return hit(P.horn);
+  if (segDist(u, av, 9.6, 1.1, 8.4, 1.7) < 0.2) return hit(P.horn, 1, 0, 0.9);
 
-  // Seen three-quarters on: the side turned away (`far`) is drawn narrower
-  // and darker, the near side shows the belly, legs and the one visible eye.
-  const b = e.bank;
-  const ab = Math.abs(b);
-  const vv = v - dragonSpine(u, e);
-  const far = vv * b < 0;
-  const av = Math.abs(vv) / (far ? 1 - 0.38 * ab : 1);
-  const along = clamp((u + 24) / 40, 0, 1); // tail -> head
-  const showFar = !far || ab < 0.4;
-
-  // half-width of the body at this point along it
+  // neck, body and tail: rows of scales, a crest of spines down the back
   let hw = 0;
-  if (u > -6 && u < 5) hw = 2.6 * Math.sqrt(Math.max(0, 1 - sq((u + 0.5) / 5.5)));
-  if (u > 2 && u <= 11) hw = Math.max(hw, lerp(1.6, 1, (u - 2) / 9));
-  if (u > 11) hw = u < 11.8 ? lerp(1, 2.1, (u - 11) / 0.8) : u < 13.2 ? 2.1 : 2.1 * Math.sqrt(Math.max(0, 1 - sq((u - 13.2) / 3)));
-  if (u < -3 && u > -22) hw = Math.max(hw, lerp(1.6, 0.25, (-3 - u) / 19));
-
-  if (av < hw) {
-    const edge = av / hw;
-    if (u > 11.8) {
-      if (showFar && Math.abs(u - 14) < 0.65 && Math.abs(av - 1.15) < 0.5) {
-        if (Math.abs(u - 14) < 0.22) return hit([24, 8, 4]); // slit pupil
-        return hit(P.eye, 1, 0.7, 1.3);
-      }
-      if (u > 12 && u < 13.4 && Math.abs(av - 1.3) < 0.3) return hit(P.spine, 1, 0.1); // brow ridge
-      if (u > 15.3 && Math.abs(av - 0.5) < 0.25) return hit([30, 10, 6]); // nostrils
-      if (!far && ab > 0.2 && u > 13.6 && edge > 0.8 && ((u * 2.2) | 0) & 1) return hit(P.horn, 1, 0.3); // teeth
-    }
-    // the dorsal ridge sits toward the far side
-    if (Math.abs(vv + b * hw * 0.4) < 0.36 && u > -21 && u < 12.5) return hit(((u * 1.3 + 100) | 0) % 2 ? P.spine : grad2(P.spine, P.belly, 0.35), 1, 0.4);
-    // belly plates on the near side
-    if (!far && ab > 0.2 && edge > 0.48 && u > -17 && u < 11.5) return hit(P.belly, 1, 0.15, ((u * 1.4 + 100) | 0) & 1 ? 0.98 : 0.8);
-    let k = 1.1 - 0.4 * edge * edge;
-    if (far) k *= 0.8;
-    // scales: a fine, staggered pattern of slightly darker rims
-    const su = u * 1.6;
-    const sv = vv * 1.6 + (((su | 0) & 1) ? 0.5 : 0);
-    if (su - Math.floor(su) < 0.3 || sv - Math.floor(sv) < 0.25) k *= 0.86;
-    return hit(grad3(P.body[0], P.body[1], P.body[2], along), 1, 0.25, k);
+  if (u > 4 && u <= 9) hw = 0.95 - 0.35 * ((u - 4) / 5);
+  else if (u > -4.5 && u <= 4) hw = 1.95 * Math.sqrt(Math.max(0, 1 - sq((u + 0.2) / 4.3))) + 0.4;
+  else if (u <= -4.5 && u > -16.5) hw = Math.max(1.3 * (1 - (-4.5 - u) / 12.5) + 0.15, e.thin);
+  if (hw > 0 && av < hw) {
+    // spines: little diamonds along the middle of the back
+    const sp = ((u * 0.75) % 1 + 1) % 1;
+    if (u < 8.5 && u > -14 && av < 0.42 * (1 - Math.abs(sp - 0.5) * 2) + 0.05) return hit(P.dark, 1, 0, 1.05);
+    const scale = ((Math.floor(u * 1.7) + Math.floor(av * 1.7)) & 1) ? 0.92 : 1;
+    return hit(P.body, 1, 0.05, (av > hw * 0.72 ? 0.86 : 1) * scale * side);
   }
+  // spade at the end of the tail
+  if (u < -15.8 && u > -18.6 && av < 1.2 * (1 - Math.abs(u + 16.9) / 1.7)) return hit(P.dark);
+  // hind legs tucked back, claws showing
+  if (ell(u, av, -2.8, 1.9, 1.0, 0.6) < 1) return hit(P.body, 1, 0, 0.82 * side);
+  if (segDist(u, av, -3.4, 2.2, -4.6, 2.4) < 0.25) return hit(P.horn, 1, 0, 0.85);
 
-  // spikes along the back, against the sky on the far side
-  if (far && u > -20 && u < 11 && av < hw + 1.2) {
-    const ph = (u * 0.9 + 100) % 1;
-    if (av - hw < 1.2 * (1 - Math.abs(ph - 0.5) * 2)) return hit(P.spine, 1, 0.3, 0.9);
-  }
-
-  // spade at the tip of the tail
-  if (Math.abs(u + 23.2) / 1.9 + av / 1.6 < 1) return hit(grad2(P.body[0], P.spine, 0.4), 1, 0.3);
-
-  // horns (the far one foreshortened) and cheek frills
-  if (u > 9 && u < 13 && segDist(u, av, 12.4, 1.4, far ? 10.4 : 9.4, far ? 2.6 : 3.4) < 0.5) return hit(grad2(P.spine, P.horn, clamp((12.4 - u) / 3, 0, 1)), 1, 0.3);
-  if (u > 11 && u < 13.2 && segDist(u, av, 12.8, 2, 11.6, 2.9) < 0.32) return hit(P.spine, 1, 0.1);
-
-  // legs with pale claws, tucked under the body
-  if (showFar) {
-    if (ell(u, av, -6.1, 3.8, 0.7, 0.55) < 1 || ell(u, av, 4.9, 3.3, 0.6, 0.5) < 1) return hit(P.horn, 1, 0.2, 0.9);
-    if (segDist(u, av, -3.2, 2.1, -5.7, 3.5) < 0.62 || segDist(u, av, 2.6, 1.9, 4.5, 3.1) < 0.52) return hit(grad3(P.body[0], P.body[1], P.body[2], along), 1, 0.1, far ? 0.6 : 0.82);
-  }
-
-  // wings: the far one is foreshortened and in shadow
-  const wr = Math.abs(v) - 1.9;
-  const w = far ? wr / (1 - 0.45 * ab) : wr;
-  const S = e.span;
-  if (w > 0 && w < S && u > -7 && u < 8) {
-    const s = w / S;
-    const uf = dragonLeading(s);
-    const frac = s * 4 - Math.floor(s * 4);
-    const ub = -5.6 + 4.6 * s + 1.8 * Math.sin(Math.PI * frac) * (0.5 + 0.5 * s);
-    if (u < uf + 0.6 && u > ub) {
-      const shadow = far ? 1 - 0.3 * ab : 1;
-      if (ell(u, w, e.wU + 0.5, e.wW, 0.7, 0.7) < 1) return hit(P.horn, 1, 0.3, shadow); // thumb claw
-      if (u >= uf) return false;
-      if (uf - u < 0.6) return hit(P.bone, 1, 0.3, shadow * 1.1);
-      for (let f = 0.25; f < 0.8; f += 0.25) {
-        if (segDist(u, w, e.wU, e.wW, -5.6 + 4.6 * f, f * S) < 0.36) return hit(P.bone, 1, 0.2, shadow);
-      }
-      let k = (0.66 + 0.34 * e.f) * shadow;
-      if (u - ub < 0.7) k *= 0.72; // darker trailing edge
-      else if (vnoise(u * 0.8, w * 0.8, e.seed + 9) > 0.7) k *= 1.12; // thinner, glowing patches
-      return hit(grad2(P.wing[0], P.wing[1], s), 0.94, 0.12, k);
-    }
-  }
-  return false;
+  // the wings: the one on the viewer's side a little longer and lighter
+  const reach = nearSide ? 1 + 0.08 * tilt : 1 - 0.14 * tilt;
+  const ws = (av - 1.15) / Math.max(0.25, e.f * reach);
+  const wh = dragonWingAt(u, ws);
+  if (!wh.kind) return false;
+  const shade = (0.72 + 0.28 * e.f) * (nearSide ? 1 : 1 - 0.18 * tilt);
+  if (wh.kind === 2) return hit(P.dark, 1, 0, shade * 1.1);
+  if (wh.kind === 3) return hit(P.horn, 1, 0, shade);
+  // the membrane: lit near the bones, deeper and more see-through toward its edge
+  return hit(mix(P.web, P.tip, wh.depth * 0.6), 1, 0, shade * (1.12 - 0.32 * wh.depth));
 }
 
-/* ---------- owl, bat ---------- */
-
-const BEAK = [222, 186, 96];
-const TALON = [96, 84, 70];
-
-const BEAK_DARK = [150, 116, 52];
-const CLAW = [40, 34, 30];
-
-// drawn upright: u points up, v to the right
-function sampleOwl(u, v, e) {
-  const P = e.pal;
-  u -= e.bob;
-  const av = Math.abs(v);
-  if (u > 10.8 || u < -10.4 || av > 5 + 9.5 * e.open) return false;
-  const side = v < 0 ? -1 : 1;
-
-  // ear tufts: dark edges, lighter core
-  if (u > 7.2 && u < 10.6) {
-    const d = segDist(u, av, 7.2, 2.3, 10.3, 3.9);
-    const wd = 1.05 * (1 - (u - 7.2) / 3.5);
-    if (d < wd) return hit(d < wd * 0.45 ? P.body : P.dark, 1, 0.05);
-  }
-
-  // eyes: iris darkening toward the rim, a pupil that follows the cursor, a glint
-  const de = Math.hypot(u - 5.2, av - 1.85);
-  if (de < 1.3) {
-    if (e.blink) return hit(Math.abs(u - 5.2) < 0.3 ? P.dark : P.body, 1, 0, 0.9);
-    if (Math.hypot(u - 5.2 - e.lookU, v - side * 1.85 - e.lookV) < 0.6) return hit([14, 10, 8]);
-    if (Math.hypot(u - 5.65, v - side * 1.85 + 0.42) < 0.3) return hit(WHITE, 1, 0.6);
-    return hit(de > 0.9 ? grad2(P.eye, P.dark, 0.45) : P.eye, 1, 0.5, 1.15);
-  }
-  if (de < 1.65) return hit([20, 14, 10]); // black eye ring
-
-  // brows: a dark V above the eyes
-  if (u > 6.9 && u < 8 && av < 3.1 && Math.abs(u - (7.05 + av * 0.24)) < 0.32) return hit(P.dark, 1, 0, 0.9);
-
-  // hooked beak
-  if (u > 2.5 && u < 4.7 && av < 0.12 + 0.55 * ((u - 2.5) / 2.2)) return hit(u < 3.1 ? BEAK_DARK : BEAK, 1, 0.4);
-
-  // facial disc: fine radial feathers inside a dark rim
-  const fd = ell(u, av, 5, 1.85, 2.75, 2.5);
-  if (fd < 1) {
-    if (fd > 0.8) return hit(P.dark, 1, 0, 0.9);
-    const ang = Math.atan2(u - 5, av - 1.85);
-    return hit(P.face, 1, 0.1, ((ang * 4 + 20) | 0) & 1 ? 1.02 : 0.9);
-  }
-
-  // speckled crown
-  if (ell(u, v, 5.5, 0, 3.9, 4.5) < 1) {
-    const sp = hash2(Math.floor(u * 1.6), Math.floor(v * 1.6), e.seed);
-    return hit(sp < 0.16 ? P.light : sp > 0.82 ? P.dark : P.body, 1, 0.1, 0.96);
-  }
-
-  // feathered legs with dark claws, gripping the branch
-  if (u > -9.2 && u < -6.6 && Math.abs(av - 1.45) < 0.85) {
-    if (u < -8.4) return ((Math.abs(av - 1.45) * 3) | 0) & 1 ? false : hit(CLAW, 1, 0.3);
-    return hit(P.light, 1, 0, 0.88);
-  }
-
-  // tail feathers showing below the body
-  if (u > -10.2 && u < -6.6 && av < 1.5 + (u + 6.6) * 0.08) return hit(((u * 1.6 + 50) | 0) & 1 ? P.dark : P.body, 1, 0, 0.85);
-
-  // wings spread when startled: barred feathers with separated tips
-  if (e.open > 0.03) {
-    const w = av - 3.3;
-    const S = 9.5 * e.open;
-    if (w > 0 && w < S) {
-      const s = w / S;
-      const top = 2.7 - 2.2 * s * s;
-      const frac = s * 6 - Math.floor(s * 6);
-      const bot = -5.6 + 4 * s + 1.1 * Math.sin(Math.PI * frac);
-      if (u < top && u > bot) {
-        if (top - u < 0.5) return hit(P.dark, 1, 0.1);
-        const bar = ((u * 1.1 + 50) | 0) & 1;
-        return hit(u - bot < 0.9 ? P.dark : bar ? P.body : grad2(P.body, P.light, 0.4), 1, 0.1, 0.9 + 0.1 * s);
-      }
-    }
-  }
-
-  // body
-  if (ell(u, v, -1.4, 0, 6.5, 4.7) < 1) {
-    // folded wings along the sides: barred, with a dark leading edge
-    if (av > 2.9 && e.open < 0.3) {
-      if (av > 4.15) return hit(P.dark, 1, 0, 0.85);
-      const bar = ((u * 1.1 + 50) | 0) & 1;
-      return hit(bar ? P.body : grad2(P.body, P.light, 0.35), 1, 0.05, 0.86);
-    }
-    // breast: rows of small scalloped feathers, lighter down the middle
-    const ru = u * 0.95;
-    const row = Math.floor(ru);
-    const fu = ru - row;
-    const cv = av * 0.95 + (row & 1) * 0.5;
-    const fv = cv - Math.floor(cv);
-    if (fu < 0.3 && Math.abs(fv - 0.5) < 0.36) return hit(P.dark, 1, 0, 0.95);
-    if (hash2(row, Math.floor(cv), e.seed) < 0.1) return hit(P.dark, 1, 0, 0.85);
-    return hit(P.light, 1, 0.1, 1.05 - 0.22 * (av / 4.7));
-  }
-  return false;
+// the tip of the snout, in screen pixels
+function dragonMouth(e) {
+  return spritePoint(e, 13.3, dragonSway(13.3, e), DRAGON_PT);
 }
 
-const BAT_EYE = [255, 96, 96];
-
-function batLeading(s) {
-  return 1.3 + 1.9 * Math.sin(s * Math.PI * 0.85) - 2.6 * s * s;
+// where the fire starts and which way it goes; the stream stops short of any other dragon
+function dragonFlame(e, t) {
+  const b = e.breath;
+  const f = DRAGON_FLAME;
+  const m = dragonMouth(e);
+  f.mx = m.x;
+  f.my = m.y;
+  // the stream can only point roughly the way the head faces
+  const face = e.heading;
+  let dir = Math.atan2(b.y - m.y, b.x - m.x);
+  dir = face + clamp(angleDiff(dir, face), -0.6, 0.6);
+  f.c = Math.cos(dir);
+  f.s = Math.sin(dir);
+  const k = scaleFor(e) * R.cell;
+  f.reach = 24 * k;
+  let len = f.reach * Math.min(1, (t - b.fireAt) / 0.4) * Math.min(1, (b.end - t) / 0.5 + 0.2);
+  for (const o of entities) {
+    if (o === e || o.A !== e.A || o.leaving || o.bokeh) continue;
+    const px = o.x - m.x;
+    const py = o.y - m.y;
+    const along = px * f.c + py * f.s;
+    const lat = Math.abs(-px * f.s + py * f.c);
+    const ko = scaleFor(o) * R.cell;
+    if (along > 0 && lat < 8 * ko) len = Math.min(len, Math.max(0, along - 22 * ko));
+  }
+  f.len = Math.max(0, len);
+  return f;
 }
-
-function sampleBat(u, v, e) {
-  const P = e.pal;
-  const av = Math.abs(v);
-  if (u > 3.8 || u < -3.4 || av > 10.6) return false;
-  if (u > 2.1 && u < 3.4 && Math.abs(av - 0.55) < 0.38 * (3.4 - u)) return hit(P.body, 1, 0, 0.9); // ears
-  if (ell(u, v, 1.5, 0, 0.95, 0.85) < 1) {
-    if (u > 1.6 && u < 2.2 && Math.abs(av - 0.4) < 0.24) return hit(BAT_EYE, 1, 0.5);
-    return hit(P.body, 1, 0.1, 1.05);
-  }
-  if (ell(u, v, -0.5, 0, 1.7, 0.95) < 1) return hit(P.body, 1, 0.15, av < 0.4 ? 1.1 : 0.9);
-  const w = av - 0.8;
-  const S = e.span;
-  if (w > 0 && w < S) {
-    const s = w / S;
-    const uf = batLeading(s);
-    // membrane between the fingers bows in deeply, leaving sharp points
-    const frac = s * 3 - Math.floor(s * 3);
-    const ub = -2.6 + 2.6 * s + 2 * Math.pow(Math.sin(Math.PI * frac), 0.7) * (1 - 0.3 * s);
-    if (u < uf && u > ub) {
-      if (uf - u < 0.4) return hit(P.bone, 1, 0.2);
-      for (let f = 1 / 3; f < 0.9; f += 1 / 3) if (segDist(u, w, e.wU, e.wW, -2.6 + 2.6 * f, f * S) < 0.3) return hit(P.bone, 1, 0.2);
-      return hit(grad2(P.wing, P.tip, s), 0.95, 0.1, 0.75 + 0.25 * e.f);
-    }
-  }
-  return false;
-}
-
-// a tiny fish, a few cells long, that glints as it turns
-function sampleMinnow(u, v, e) {
-  const P = e.pal;
-  if (u > 2.4 || u < -3.6 || Math.abs(v) > 1.8) return false;
-  const tv = u < -1 ? v - e.flick * (-1 - u) * 0.5 : v;
-  const atv = Math.abs(tv);
-  if (u < -1.6) {
-    const t = -1.6 - u;
-    if (t < 1.9 && atv < 0.3 + t * 0.7 && !(t > 1.05 && atv < (t - 1.05) * 1.1)) return hit(P.fin, 0.9, 0.2);
-    return false;
-  }
-  // a plump, deep body tapering to a narrow tail stem
-  const hw = u > 0.3 ? 1.1 * Math.sqrt(Math.max(0, 1 - sq((u - 0.3) / 2.05))) : 1.1 - (0.3 - u) * 0.42;
-  if (atv >= hw) return false;
-  if (Math.hypot(u - 1.3, atv - 0.4) < 0.3) return hit([10, 12, 18]); // eye
-  if (Math.abs(u - 0.65) < 0.14 && atv < hw * 0.75) return hit(P.fin, 1, 0.2); // gill
-  if (u > -0.6 && u < 0.4 && atv > hw * 0.85 && atv < hw + 0.01) return hit(P.fin, 0.9, 0.2); // fins
-  if (P.stripe && Math.abs(tv) < 0.32 && u > -1.2 && u < 1) return hit(P.stripe, 1, 0.6, 1.2);
-  if (P.rear && u < -0.6) return hit(P.rear, 1, 0.3);
-  // seen from above: dark back down the middle, pale flanks to the sides
-  return hit(atv > hw * 0.5 ? P.belly : P.back, 1, 0.55);
-}
-
-// Wolves walk along snowy ground lines: lane 0 is the far (blurred) ridge.
-const WOLF_LANES = [0.63, 0.73, 0.85, 0.98];
-const WOLF_FEET = 5.8; // sprite units from the body centre down to the paws
-const WOLF_HEAD = 1.3; // head scale against the body
-const howlNotes = [];
-
-function wolfGroundRow(lane, xCells, rows) {
-  return rows * WOLF_LANES[lane] - (lane ? 4 : 5) * vnoise(xCells * 0.03, lane * 7 + 1, 60 + lane) - 1.5 * vnoise(xCells * 0.09, lane * 7 + 2, 70 + lane);
-}
-
-function wolfFeetY(e) {
-  return (wolfGroundRow(e.lane, e.x / R.cell, R.rows) - WOLF_FEET * scaleFor(e)) * R.cell;
-}
-
-// walk for a while, stop, lift the head and howl; nearby wolves often join in
-function prepWolf(e, sway, t) {
-  if (e.st === undefined) {
-    e.st = "walk";
-    e.until = t + rand(2, 10);
-    e.walkAmt = 1;
-    e.howl = 0;
-    e.lt = t;
-  }
-  const dt = clamp(t - e.lt, 0, 0.1);
-  e.lt = t;
-  if (t >= e.until) {
-    if (e.st === "walk") {
-      e.st = "stop";
-      e.until = t + rand(0.6, 1.2);
-    } else if (e.st === "stop") {
-      e.st = "howl";
-      e.until = t + rand(2.8, 4.2);
-      e.noteAt = t + 0.6;
-      if (!e.bokeh) {
-        for (const o of entities) {
-          if (o !== e && o.A === e.A && !o.leaving && o.st === "walk" && Math.random() < 0.45) o.until = Math.min(o.until, t + rand(0.3, 1.8));
-        }
-      }
-    } else if (e.st === "howl") {
-      e.st = "after";
-      e.until = t + rand(0.6, 1.4);
-    } else {
-      e.st = "walk";
-      e.until = t + rand(7, 15);
-      if (Math.random() < 0.3) e.dir = -e.dir;
-    }
-  }
-  e.walkAmt += ((e.st === "walk" ? 1 : 0) - e.walkAmt) * Math.min(1, dt * 3);
-  e.howl += ((e.st === "howl" ? 1 : 0) - e.howl) * Math.min(1, dt * 2.5);
-  e.phaseMod = 0.1 + 0.9 * e.walkAmt;
-  e.headA = lerp(-0.12, 1.05, e.howl);
-  e.mouth = clamp((e.howl - 0.55) * 2.2, 0, 1);
-  e.breath = 0.07 * Math.sin(t * 2.2 + e.seed);
-
-  // the howl rises from the muzzle as drifting notes
-  if (e.st === "howl" && !e.bokeh && e.fade > 0.5 && t >= e.noteAt && e.howl > 0.8) {
-    e.noteAt = t + rand(0.15, 0.28);
-    const k = scaleFor(e);
-    const a = e.headA;
-    const f = 5 + WOLF_HEAD * (5 * Math.cos(a) + 0.25 * Math.sin(a));
-    const u = 2.4 + WOLF_HEAD * (5 * Math.sin(a) - 0.25 * Math.cos(a));
-    howlNotes.push({ x: e.x / R.cell + e.dir * f * k, y: e.y / R.cell - u * k, vx: e.dir * rand(0.6, 1.6), vy: -rand(1.6, 2.6), age: 0, life: rand(1.8, 2.6), ch: pick(["o", "o", "O", "~"]) });
-    if (howlNotes.length > 120) howlNotes.shift();
-  }
-}
-
-// side view, drawn upright: u points up, v to the right; f is forward
-function sampleWolf(u, v, e) {
-  const f = v * e.dir;
-  if (f > 13 || f < -9.5 || u > 11 || u < -6.4) return false;
-  const P = e.pal;
-
-  // head, in its own frame: x along the muzzle, y up
-  const a = e.headA;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  const df = f - 5;
-  const du = u - 2.4;
-  const x = (df * ca + du * sa) / WOLF_HEAD;
-  const y = (-df * sa + du * ca) / WOLF_HEAD;
-  if (x > -1.2 && x < 5.6 && y > -2.2 && y < 3.2) {
-    // ears: a far one behind, a near one with a dark inside
-    for (const [ox, sh] of [[0, 1], [-0.55, 0.7]]) {
-      if (y > 0.8 && y < 3) {
-        const tq = (y - 0.8) / 2.2;
-        const l = 0.3 + ox + 0.6 * tq;
-        const r = 2 + ox - 1 * tq;
-        if (x > l && x < r) {
-          if (sh < 1) return hit(P.dark, 1, 0, 0.8);
-          return hit(x - l > 0.3 && r - x > 0.3 && tq < 0.7 ? P.dark : P.back, 1, 0.1);
-        }
-      }
-    }
-    // muzzle, opening into a howl
-    if (x > 2.4 && x < 5.4) {
-      const s = (x - 2.4) / 3;
-      const cy = -0.3 - 0.12 * s;
-      const half = lerp(0.85, 0.42, s);
-      const open = e.mouth * 0.55 * s;
-      if (Math.hypot(x - 5.05, y - (cy + 0.3 + open * 0.5)) < 0.36) return hit(P.dark, 1, 0.5); // nose
-      if (y < cy + half + open * 0.5 && y > cy - half - open * 0.5) {
-        if (open > 0.04 && Math.abs(y - cy) < open * 0.5) return x > 3 ? hit([40, 18, 22]) : hit(P.dark);
-        return hit(y < cy - 0.1 ? P.belly : P.coat, 1, 0.15, 1.02);
-      }
-    }
-    // eye, narrowed while howling
-    if (ell(x, y, 2.3, 0.5, 0.42, 0.24 * (1 - 0.6 * e.howl) + 0.04) < 1) return hit(e.howl > 0.6 ? P.dark : P.eye, 1, 0.7, 1.15);
-    // skull, pale cheek ruff below
-    if (ell(x, y, 1.3, 0.2, 1.9, 1.5) < 1) {
-      if (y < -0.45) return hit(P.belly, 1, 0.1);
-      return hit(y > 0.9 ? P.back : P.coat, 1, 0.15);
-    }
-  }
-
-  // near legs, then the body over the far legs
-  const ph = e.phase;
-  const w = e.walkAmt;
-  const near = wolfLeg(f, u, 3.3, ph, w, true) || wolfLeg(f, u, -3.9, ph + Math.PI, w, false);
-  if (near) return hit(near === 2 ? P.dark : P.coat, 1, 0.1, 0.95);
-
-  // neck and mane
-  if (segDist(f, u, 2.6, 0.6, 5, 2.4) < 2.2) {
-    if (u < 0.3 && f > 3) return hit(P.belly, 1, 0.1);
-    return hit(u > 1.8 ? P.back : P.coat, 1, 0.12, hash2(Math.floor(f * 2), Math.floor(u * 2), e.seed) < 0.15 ? 0.85 : 1);
-  }
-
-  // body: dark saddle, pale underside, a few darker flecks of fur
-  const ry = 2.55 + e.breath;
-  if (ell(f, u, -0.2, 0.2, 5.6, ry) < 1 || ell(f, u, 2.7, 0, 2.6, 2.95) < 1) {
-    if (u < -1.2) return hit(P.belly, 1, 0.1, 1.02);
-    const fl = hash2(Math.floor(f * 2), Math.floor(u * 2), e.seed) < 0.12;
-    if (u > 1.1 + 0.25 * Math.sin(f * 0.9)) return hit(fl ? P.dark : P.back, 1, 0.12);
-    return hit(fl ? P.back : P.coat, 1, 0.12);
-  }
-
-  // bushy tail with a dark tip, hanging low while howling
-  const droop = 0.4 + 0.5 * e.howl;
-  const sw = 0.35 * Math.sin(ph * 0.5) * w;
-  let px = -5.2;
-  let py = 1.1;
-  for (let q = 1; q <= 6; q++) {
-    const tq = q / 6;
-    const nx = -5.2 - 3.4 * tq;
-    const ny = 1.1 + 0.6 * tq - (2.4 + 1.4 * droop) * tq * tq + sw * tq;
-    const th = 0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, tq * 1.1));
-    if (segDist(f, u, px, py, nx, ny) < th) return hit(tq > 0.83 ? P.dark : tq < 0.3 ? P.back : P.coat, 1, 0.1, 0.95);
-    px = nx;
-    py = ny;
-  }
-
-  // far legs, in shadow
-  const far = wolfLeg(f, u, 2.6, ph + Math.PI, w, true) || wolfLeg(f, u, -4.5, ph, w, false);
-  if (far) return hit(grad2(P.coat, P.dark, 0.55), 1, 0, 0.85);
-  return false;
-}
-
-// a leg in a walking stride: 1 for the leg, 2 for the paw, 0 for a miss
-function wolfLeg(f, u, hf, ph, w, front) {
-  if (f < hf - 3 || f > hf + 3 || u > 0.8) return 0;
-  const reach = Math.sin(ph) * 1.4 * w;
-  const lift = Math.max(0, Math.cos(ph)) * 0.8 * w;
-  const pf = hf + reach;
-  const pu = -WOLF_FEET + 0.3 + lift;
-  if (ell(f, u, pf + 0.25, pu - 0.05, 0.6, 0.32) < 1) return 2;
-  if (front) {
-    const kf = hf + reach * 0.45;
-    if (segDist(f, u, hf, -0.4, kf, -3) < 0.78) return 1;
-    return segDist(f, u, kf, -3, pf, pu) < 0.46 ? 1 : 0;
-  }
-  // hind leg: thick thigh back to the hock, then down to the paw
-  const kf = hf - 1 + reach * 0.4;
-  const ku = -3.4 + lift * 0.5;
-  if (segDist(f, u, hf, 0, kf, ku) < 1.05 - 0.15 * ((0 - u) / 3.4)) return 1;
-  return segDist(f, u, kf, ku, pf - 0.2, pu) < 0.44 ? 1 : 0;
-}
-
-const sleepNotes = [];
-const BEAR_LANES = [0.76, 0.97];
-
-function bearGroundRow(lane, xCells, rows) {
-  return rows * BEAR_LANES[lane] - 2 * vnoise(xCells * 0.03, lane * 5 + 3, 80 + lane);
-}
-
-// slow breathing and a stream of z's; a tap wakes it for a moment
-function prepBear(e, sway, t) {
-  if (e.dir === undefined) e.dir = 1;
-  if (e.lt === undefined) {
-    e.lt = t;
-    e.wake = 0;
-    e.zAt = t + rand(0.5, 3);
-  }
-  const dt = clamp(t - e.lt, 0, 0.1);
-  e.lt = t;
-  const awake = t < (e.wakeUntil || 0);
-  e.wake += ((awake ? 1 : 0) - e.wake) * Math.min(1, dt * (awake ? 5 : 1.2));
-  e.breath = Math.sin(t * 1.1 + e.seed);
-  if (!awake && e.wake < 0.2 && t >= e.zAt && e.fade > 0.5) {
-    e.zAt = t + rand(1.1, 1.8);
-    const k = scaleFor(e);
-    sleepNotes.push({ x: e.x / R.cell + e.dir * 8.6 * k, y: e.y / R.cell + 0.6 * k, vx: e.dir * rand(0.4, 0.9), vy: -rand(1.2, 1.8), age: 0, life: rand(2.6, 3.4), big: Math.random() < 0.5 });
-    if (sleepNotes.length > 60) sleepNotes.shift();
-  }
-}
-
-// a bear lying on its front, side view: u up, f forward, ground at u = -4
-function sampleBear(u, v, e) {
-  const f = v * e.dir;
-  if (f > 11 || f < -9 || u > 6.5 || u < -4.4) return false;
-  const P = e.pal;
-  const lift = 1.9 * e.wake; // the head comes up when woken
-  const b = 1 + 0.035 * e.breath;
-  // fur strokes: short streaks running along the body rather than speckle
-  const fleck = hash2(Math.floor(f * 0.8), Math.floor(u * 2.2), e.seed) * 0.6 + 0.4 * hash2(Math.floor(f * 2), Math.floor(u * 2), e.seed + 1);
-
-  // head, resting on the front paws
-  const hu = -1.2 + lift;
-  if (f > 3.4) {
-    // round ears, the far one darker
-    const de = Math.hypot(f - 5.3, u - (hu + 2.45));
-    if (de < 0.95) return hit(de < 0.45 ? P.muzzle : de > 0.75 ? P.dark : P.fur, 1, 0.03);
-    if (Math.hypot(f - 4.3, u - (hu + 2.2)) < 0.85) return hit(P.dark, 1, 0, 0.9);
-    // nose and the muzzle
-    if (ell(f, u, 9.75, hu - 0.3, 0.55, 0.48) < 1) return hit([26, 20, 20], 1, 0.6);
-    if (ell(f, u, 8.5, hu - 0.55, 1.6, 1.05) < 1) return hit(Math.abs(u - (hu - 1.1)) < 0.16 && f > 7.9 ? P.dark : P.muzzle, 1, 0.03);
-    // eye: a closed curve while asleep, open when woken
-    if (e.wake > 0.5 ? Math.hypot(f - 7.1, u - (hu + 0.45)) < 0.36 : Math.abs(u - (hu + 0.3 - 0.15 * Math.abs(f - 7.1))) < 0.18 && Math.abs(f - 7.1) < 0.6) return hit(e.wake > 0.5 ? [16, 12, 10] : [20, 14, 12], 1, 0.5);
-    const hd = ell(f, u, 6.3, hu, 2.9, 2.3);
-    if (hd < 1) return hit(hd > 0.8 && u > hu - 1.2 ? P.dark : u > hu + 1.1 ? P.light : P.fur, 1, 0.03);
-  }
-
-  // front leg reaching forward to the paw
-  if (segDist(f, u, 3.6, -1.2, 6.6, -3.2) < 1.05) return hit(grad2(P.fur, P.dark, 0.25), 1, 0.03);
-  // front paw stretched out on the ground, with pale claws
-  if (ell(f, u, 7.2, -3.35, 2.3, 0.72) < 1) {
-    if (f > 9 && ((f * 3) | 0) & 1) return hit(P.muzzle, 1, 0.3);
-    return hit(fleck < 0.15 ? P.dark : P.fur, 1, 0.1, 0.92);
-  }
-
-  // hind leg folded under, outlined
-  const hl = ell(f, u, -4.6, -2.4, 2.3, 1.5);
-  if (hl < 1) return hit(hl > 0.75 ? P.dark : P.fur, 1, 0.1, 0.95);
-
-  // the big body with a hump over the shoulders, breathing
-  const body = ell(f, u, -1, -0.3, 6.6 * b, 3.5 * b);
-  const hump = ell(f, u, 1.6, 0.9, 3.3 * b, 3 * b);
-  if ((body < 1 || hump < 1) && u > -4) {
-    const edge = Math.min(body, hump);
-    if (edge > 0.88) return hit(P.dark, 1, 0.05, 0.95); // a dark rim so the shape reads
-    if (u > 1.4 + 0.2 * Math.sin(f)) return hit(fleck < 0.2 ? P.fur : P.light, 1, 0.03);
-    if (u < -2.5) return hit(grad2(P.fur, P.dark, 0.5), 1, 0.05);
-    return hit(fleck < 0.14 ? grad2(P.fur, P.dark, 0.5) : P.fur, 1, 0.03);
-  }
-  // stubby tail
-  if (ell(f, u, -7.6, -0.6, 0.75, 0.6) < 1) return hit(P.fur, 1, 0.03);
-  return false;
-}
+/* ---------- END dragons */
 
 const ANIMAL_BY_ID = Object.fromEntries(ANIMALS.map((a) => [a.id, a]));
 
@@ -1399,6 +1905,8 @@ const LOCALE_24H = (() => {
   }
 })();
 
+const TUNE_VERSION = 2;
+
 const DEFAULTS = {
   // screensaver (the launcher reads `enabled` and `idleMinutes` too)
   enabled: true,
@@ -1426,6 +1934,7 @@ const DEFAULTS = {
   reach: 220,
   scare: 1,
   tune: defaultTune(),
+  tuneVersion: TUNE_VERSION,
 };
 
 // what "Reset" leaves alone: only the movement and look sliders go back
@@ -1446,6 +1955,9 @@ function loadSettings() {
   }
   if (saved && typeof saved === "object") {
     settings = { ...structuredClone(DEFAULTS), ...saved, tune: { ...defaultTune(), ...(saved.tune || {}) } };
+    // the animals were redrawn in tune version 2, with new default directions
+    if (saved.tuneVersion !== TUNE_VERSION) settings.tune = defaultTune();
+    settings.tuneVersion = TUNE_VERSION;
   }
   if (!ANIMAL_BY_ID[settings.animal]) settings.animal = DEFAULTS.animal;
 }
@@ -1520,19 +2032,15 @@ const STRINGS = {
   },
   fr: {
     animals: {
-      butterflies: { label: "Papillon", hint: "Cliquez pour disperser les papillons" },
+      butterflies: { label: "Papillon", hint: "Cliquez pour faire pousser une fleur aux papillons" },
       koi: { label: "Koï", hint: "Cliquez sur l'eau pour nourrir les koïs" },
-      jellyfish: { label: "Méduse", hint: "Cliquez pour faire fuir les méduses" },
-      dragonflies: { label: "Libellule", hint: "Cliquez pour faire filer les libellules" },
-      frogs: { label: "Grenouille", hint: "Cliquez pour faire sauter les grenouilles" },
-      cranes: { label: "Grue", hint: "Cliquez pour faire virer la nuée" },
-      crabs: { label: "Crabe", hint: "Cliquez près des crabes pour les effrayer" },
-      dragons: { label: "Dragon", hint: "Cliquez pour faire cracher du feu aux dragons" },
-      owls: { label: "Hibou", hint: "Cliquez pour que les hiboux déploient leurs ailes" },
-      bats: { label: "Chauve-souris", hint: "Cliquez pour disperser les chauves-souris" },
-      shoal: { label: "Poisson", hint: "Cliquez pour disperser les bancs" },
-      wolves: { label: "Loup", hint: "Cliquez pour faire fuir les loups" },
-      bears: { label: "Ours", hint: "Cliquez pour réveiller les ours un instant" },
+      jellyfish: { label: "Méduse", hint: "Cliquez pour envoyer un anneau de lumière dans l'eau" },
+      dragonflies: { label: "Libellule", hint: "Cliquez pour poser une goutte de rosée pour les libellules" },
+      frogs: { label: "Grenouille", hint: "Cliquez pour lancer une mouche aux grenouilles" },
+      cranes: { label: "Grue", hint: "Cliquez pour faire voler les grues en V" },
+      dragons: { label: "Dragon", hint: "Cliquez sur un arbre pour déclencher un incendie" },
+      bats: { label: "Chauve-souris", hint: "Cliquez pour allumer une lanterne pour les chauves-souris" },
+      shoal: { label: "Poisson", hint: "Cliquez sur l'eau pour lancer un hameçon" },
     },
     greeting(h, name) {
       const n = name ? `, ${name}` : "";
@@ -1587,10 +2095,6 @@ const t = (key) => STRINGS[lang()][key] ?? STRINGS.en[key];
 
 // undefined = the system locale
 const locale = () => (settings.lang === "fr" ? "fr-FR" : settings.lang === "en" ? "en-US" : undefined);
-
-/* =========================================================================
-   Renderer
-   ========================================================================= */
 
 const world = document.getElementById("world");
 const bokehCanvas = document.getElementById("bokeh");
@@ -1733,7 +2237,7 @@ function makeEntity(A, opts = {}) {
     scareY: 0,
   };
   e.heading = e.target = dirRad + (A.mode === "flow" ? e.baseOff * Math.PI * tune.spread * 0.35 : rand(-1, 1) * Math.PI * tune.spread);
-  if (A.place && !e.bokeh && opts.x === undefined) A.place(e);
+  e.face = Math.cos(e.heading) >= 0 ? 1 : -1;
   if (A.setup) A.setup(e);
   return e;
 }
@@ -1770,9 +2274,163 @@ function showAnimal(id) {
   bokehs.forEach((b) => (b.leaving = true));
   scenes.forEach((s) => (s.leaving = true));
   foods.length = 0;
+  for (const A of ANIMALS) if (A.reset) A.reset();
+  sparks.length = 0;
+  hearts.length = 0;
   syncPopulation();
   showHint();
   return true;
+}
+
+/* ---------- sprite frame ----------
+   Most animals are seen from above and simply turn to face where they go.
+   Side-view animals (A.side) keep their feet down: they mirror to face left
+   or right, with a quick squash while they turn round, and tilt a little
+   up or down. Upright animals (A.upright) never turn at all. */
+
+const STEER = { dx: 0, dy: 0, boost: 1, turn: 1, crowd: 1 };
+const HELD = 2; // returned by A.steer when the animal positioned itself
+
+function updateFace(e, dt) {
+  const c = Math.cos(e.heading);
+  const want = c > 0.12 ? 1 : c < -0.12 ? -1 : Math.sign(e.face) || 1;
+  e.face += clamp(want - e.face, -dt * 3.2, dt * 3.2);
+}
+
+function spriteAngle(e) {
+  if (e.ang !== undefined) return e.ang; // set by an interaction (a hooked fish...)
+  const A = e.A;
+  if (A.upright) return -Math.PI / 2 + (e.tilt || 0);
+  if (A.side) {
+    const dir = e.face >= 0 ? 0 : Math.PI;
+    return clamp(angleDiff(e.heading, dir), -0.7, 0.7) * (A.tilt ?? 0.45);
+  }
+  return e.heading + (A.facing || 0);
+}
+
+// horizontal squash of side-view sprites: 1 facing right, -1 facing left
+function faceOf(e) {
+  if (!e.A.side || e.ang !== undefined) return 1;
+  const f = e.face;
+  return Math.abs(f) < 0.16 ? (f < 0 ? -0.16 : 0.16) : f;
+}
+
+// sprite units (u forward, v lateral) to screen pixels
+function spritePoint(e, u, v, outPt = {}) {
+  const k = scaleFor(e) * R.cell;
+  const a = spriteAngle(e);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const ur = u * faceOf(e) * k;
+  const vr = v * k;
+  outPt.x = e.x + ur * c - vr * s;
+  outPt.y = e.y + ur * s + vr * c;
+  return outPt;
+}
+
+/* ---------- effects drawn by an animal's interaction ----------
+   `front` effects cover the animals, the others sit underneath them. */
+
+function fxPaint(i, j, c, a, front = false) {
+  i = Math.floor(i);
+  j = Math.floor(j);
+  if (i < 0 || j < 0 || i >= R.cols || j >= R.rows || a <= 0.01) return;
+  const idx = j * R.cols + i;
+  const p = R.buf[idx] || BG_PACKED;
+  a = Math.min(1, a);
+  const r = clamp(lerp(p & 255, c[0] * light.r, a), 0, 255) | 0;
+  const g = clamp(lerp((p >>> 8) & 255, c[1] * light.g, a), 0, 255) | 0;
+  const b = clamp(lerp((p >>> 16) & 255, c[2] * light.b, a), 0, 255) | 0;
+  R.buf[idx] = (255 << 24) | (b << 16) | (g << 8) | r;
+  if (front && a > 0.5) R.occ[idx] = 32000;
+}
+
+function fxInk(i, j, ch, c, a, front = true) {
+  i = Math.floor(i);
+  j = Math.floor(j);
+  if (i < 0 || j < 0 || i >= R.cols || j >= R.rows || a <= 0.012) return;
+  glyphs.push(i, j, front ? 32001 : -1, c[0] * light.r, c[1] * light.g, c[2] * light.b, Math.min(1, a), ch);
+}
+
+// small drifting particles (pollen, bubbles, embers, sparkles...)
+const sparks = []; // { x, y, vx, vy, age, life, ch, c, a, front, wob, grav }
+
+function spark(x, y, o = {}) {
+  sparks.push({ x, y, vx: o.vx ?? 0, vy: o.vy ?? 0, age: 0, life: o.life ?? 1.5, ch: o.ch ?? "·", c: o.c ?? WHITE, a: o.a ?? 0.8, front: o.front ?? true, wob: o.wob ?? 0, grav: o.grav ?? 0, drag: o.drag ?? 0.6, ph: rand(0, TAU) });
+  if (sparks.length > 260) sparks.shift();
+}
+
+function stepSparks(dt) {
+  for (let q = sparks.length - 1; q >= 0; q--) {
+    const p = sparks[q];
+    p.age += dt;
+    if (p.age > p.life) {
+      sparks.splice(q, 1);
+      continue;
+    }
+    const drag = Math.pow(p.drag, dt);
+    p.vx *= drag;
+    p.vy = p.vy * drag + p.grav * dt;
+    p.x += (p.vx + Math.sin(p.age * 3 + p.ph) * p.wob) * dt;
+    p.y += p.vy * dt;
+  }
+}
+
+function drawSparks() {
+  for (const p of sparks) {
+    const k = p.age / p.life;
+    const a = p.a * Math.min(1, p.age * 6) * (1 - k * k);
+    const ch = typeof p.ch === "string" && p.ch.length > 1 ? p.ch[Math.min(p.ch.length - 1, (k * p.ch.length) | 0)] : p.ch;
+    fxInk(p.x / R.cell, p.y / R.cell, ch, p.c, a, p.front);
+  }
+}
+
+// a little pixel heart that floats up and fades
+const hearts = []; // { x, y, age, life, c }
+const HEART = [" X X ", "XXXXX", "XXXXX", " XXX ", "  X  "];
+
+function heartPop(x, y, c = [255, 140, 176]) {
+  hearts.push({ x, y, age: 0, life: 1.8, c });
+  if (hearts.length > 12) hearts.shift();
+}
+
+function drawHearts(dt) {
+  for (let q = hearts.length - 1; q >= 0; q--) {
+    const h = hearts[q];
+    h.age += dt;
+    if (h.age > h.life) {
+      hearts.splice(q, 1);
+      continue;
+    }
+    const p = h.age / h.life;
+    // pops up with a little bounce, drifts upward, fades at the end
+    const pop = p < 0.15 ? 0.6 + 0.4 * Math.sin((p / 0.15) * Math.PI * 0.5) : 1;
+    const a = Math.min(1, (1 - p) * 2.5) * pop;
+    const ci = h.x / R.cell + Math.sin(h.age * 3) * 0.6;
+    const cj = h.y / R.cell - h.age * 3.2;
+    for (let r = 0; r < HEART.length; r++)
+      for (let c = 0; c < 5; c++) if (HEART[r][c] === "X") fxPaint(ci + c - 2, cj + r - 2, r === 1 && c === 1 ? mix(h.c, WHITE, 0.6) : h.c, a, true);
+  }
+}
+
+// the live, settled animals of the current kind
+function liveAnimals() {
+  const A = ANIMAL_BY_ID[current];
+  return entities.filter((e) => e.A === A && !e.leaving && !e.bokeh && e.fade > 0.6);
+}
+
+function nearestAnimal(x, y, filter) {
+  let best = null;
+  let bd = Infinity;
+  for (const e of liveAnimals()) {
+    if (filter && !filter(e)) continue;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < bd) {
+      bd = d;
+      best = e;
+    }
+  }
+  return best;
 }
 
 /* ---------- taps: feeding and startling ---------- */
@@ -1790,6 +2448,12 @@ function tap(x, y) {
   const A = ANIMAL_BY_ID[current];
   const pale = mix(A.swatch, WHITE, 0.55);
   hideHint();
+
+  // most animals have an interaction of their own
+  if (A.onTap) {
+    A.onTap(x, y, simTime);
+    return;
+  }
 
   if (A.feeds) {
     const n = 6 + ((Math.random() * 4) | 0);
@@ -1844,6 +2508,10 @@ function step(dt) {
   for (const r of ripples) r.age += dt;
   while (ripples.length && ripples[0].age > ripples[0].dur) ripples.shift();
 
+  const cur = ANIMAL_BY_ID[current];
+  if (cur.tick) cur.tick(t, dt * motion);
+  stepSparks(dt * motion);
+
   for (const e of all) {
     const A = e.A;
     const tune = settings.tune[A.id];
@@ -1861,19 +2529,6 @@ function step(dt) {
       e.phaseMod = Math.max(e.phaseMod, 1) * (1 + scare * 1.6);
     }
     e.phase += dt * A.phaseRate * e.rateMul * e.phaseMod * (0.55 + 0.45 * sp);
-
-    // walkers stay on their ground line and only go left or right
-    if (A.mode === "walk") {
-      const k = scaleFor(e);
-      const v = A.speed * e.speedMul * (e.walkAmt ?? 1) * (1 + 2.4 * scare) * sp * R.cell * k * 0.6 * (e.bokeh ? 0.55 : 1);
-      e.x += e.dir * v * dt;
-      e.heading = e.dir > 0 ? 0 : Math.PI;
-      const m = (A.extent || A.radius) * k * R.cell + 2 * R.cell;
-      if (e.x < -m) e.x = R.W + m;
-      else if (e.x > R.W + m) e.x = -m;
-      e.y = wolfFeetY(e);
-      continue;
-    }
 
     // where does it want to go?
     if (A.mode === "flow") {
@@ -1894,6 +2549,28 @@ function step(dt) {
     let boost = 1;
     let turnMul = 1;
     let crowd = 1.6;
+
+    // an interaction in progress can take over where the animal goes
+    if (A.steer && !e.bokeh && !e.leaving) {
+      STEER.dx = dx;
+      STEER.dy = dy;
+      STEER.boost = 1;
+      STEER.turn = 1;
+      STEER.crowd = crowd;
+      const how = A.steer(e, t, dt * motion);
+      if (how === HELD) {
+        // the animal moves itself (perched, hovering, tongue out...)
+        if (A.side) updateFace(e, dt);
+        continue;
+      }
+      if (how) {
+        dx = STEER.dx;
+        dy = STEER.dy;
+        boost = STEER.boost;
+        turnMul = STEER.turn;
+        crowd = STEER.crowd;
+      }
+    }
 
     // koi: find the nearest pellet in range and go for it
     if (A.feeds && foods.length && !e.bokeh && !e.leaving) {
@@ -1919,13 +2596,14 @@ function step(dt) {
         const pull = far ? 2.2 : 3 + 5 * close;
         dx += fx * pull;
         dy += fy * pull;
-        boost = far ? 3.2 : 3.6 + 3.0 * close;
-        turnMul = far ? 2.2 : 2.6 + 3.5 * close;
+        boost = far ? 2.2 : 2.4 + 1.4 * close;
+        turnMul = far ? 2 : 2.4 + 2.6 * close;
         crowd = far ? 0.8 : 0.35;
         if (bestD < 3.5 * k * R.cell) boost *= 0.45;
         if (bestD < (1.3 * k + 0.8) * R.cell && best.age > 0.4 && t >= (e.nextBite || 0)) {
           best.eaten = true;
-          e.nextBite = t + rand(0.5, 0.9);
+          e.ateAt = t;
+          e.nextBite = t + rand(0.6, 1.1);
           addRipple(best.x, best.y, { dur: 0.7, maxR: 2.5, chars: "°", color: [170, 200, 230] });
           e.retargetAt = t + rand(0.4, 1.4);
         }
@@ -2021,9 +2699,12 @@ function step(dt) {
       }
     }
 
+    // side-view animals mostly swim and fly level, rarely straight up or down
+    if (A.side) dy *= 0.45;
     const desired = Math.atan2(dy, dx);
     const turn = A.turn * turnMul * dt;
     e.heading += clamp(angleDiff(desired, e.heading), -turn, turn);
+    if (A.side) updateFace(e, dt);
 
     const parallax = e.bokeh ? 0.55 : 0.55 + 0.45 * e.z;
     const v = A.speed * e.speedMul * e.speedMod * sp * parallax * boost * R.cell * k * 0.6;
@@ -2106,16 +2787,19 @@ function rasterize(e, order, buf, transparentBg) {
   const j1 = Math.min(R.rows - 1, Math.ceil(cy + rad));
   if (i0 > i1 || j0 > j1) return;
 
-  const ang = A.upright ? -Math.PI / 2 : e.heading + (A.facing || 0);
+  // samplers use this to keep thin parts (necks, legs) at least about one cell wide
+  e.thin = 0.55 / k;
+  const ang = spriteAngle(e);
   const cs = Math.cos(ang) / k;
   const sn = Math.sin(ang) / k;
+  const f = faceOf(e);
   const bright = brightOf(e);
 
   for (let j = j0; j <= j1; j++) {
     const dy = j + 0.5 - cy;
     for (let i = i0; i <= i1; i++) {
       const dx = i + 0.5 - cx;
-      if (A.sample(dx * cs + dy * sn, -dx * sn + dy * cs, e)) putCell(e, i, j, order, buf, transparentBg, bright);
+      if (A.sample((dx * cs + dy * sn) / f, -dx * sn + dy * cs, e)) putCell(e, i, j, order, buf, transparentBg, bright);
     }
   }
 }
@@ -2176,20 +2860,17 @@ function putCell(e, i, j, order, buf, transparentBg, bright) {
   if (a > 0.5) R.occ[idx] = order;
 }
 
+const TRAIL_PT = { x: 0, y: 0 };
+
 function emitTrails(e, dt) {
   if (!settings.trails || e.bokeh || e.fade < 0.5 || e.A.noTrail) return;
   const A = e.A;
   const tr = A.trail;
-  const k = scaleFor(e);
-  const ang = e.heading + (A.facing || 0);
-  const c = Math.cos(ang);
-  const s = Math.sin(ang);
   e.trailFlip = (e.trailFlip + 1) % tr.at.length;
   const [tu, tv] = tr.at[e.trailFlip];
-  const wx = e.x / R.cell + (tu * c - tv * s) * k;
-  const wy = e.y / R.cell + (tu * s + tv * c) * k;
-  const i = Math.floor(wx);
-  const j = Math.floor(wy);
+  const pt = spritePoint(e, tu, tv, TRAIL_PT);
+  const i = Math.floor(pt.x / R.cell);
+  const j = Math.floor(pt.y / R.cell);
   if (i < 0 || j < 0 || i >= R.cols || j >= R.rows) return;
   const idx = j * R.cols + i;
   if (idx === e.lastTrail) return;
@@ -2213,6 +2894,8 @@ function render(dt) {
   sceneInk.length = 0;
   const sdt = dt * (reducedMotion.matches ? 0.3 : 1);
   drawScenes(false, sdt);
+  const cur = ANIMAL_BY_ID[current];
+  if (cur.under) cur.under(simTime, sdt);
 
   const sorted = entities.slice().sort((a, b) => a.z - b.z);
   for (let n = 0; n < sorted.length; n++) {
@@ -2220,6 +2903,9 @@ function render(dt) {
     emitTrails(sorted[n], dt);
   }
   drawFood(buf);
+  if (cur.over) cur.over(simTime, sdt);
+  drawHearts(sdt);
+  drawSparks();
   drawScenes(true, sdt);
 
   R.loCtx.putImageData(R.img, 0, 0);
@@ -2442,58 +3128,74 @@ function stalk(x0, base, h, lean, c, a) {
   return prev;
 }
 
+// OLED scenery: pure black, with a few vivid colours that glow out of it
 const STAR = [215, 225, 255];
-const GRASS = [70, 124, 70];
-const STEM = [82, 118, 66];
-const WATER = [80, 120, 165];
-const PAD = [30, 68, 40];
-const PAD_LIGHT = [42, 88, 50];
-const PAD_RIM = [50, 104, 58];
-const LOTUS = [244, 160, 200];
+const GRASS = [40, 150, 84];
+const GRASS_LIGHT = [96, 206, 120];
+const STEM = [60, 150, 80];
 const PETALS = [
-  [236, 128, 172],
-  [248, 210, 96],
-  [190, 160, 255],
-  [236, 238, 248],
-  [130, 190, 255],
+  [255, 96, 170],
+  [255, 214, 70],
+  [180, 120, 255],
+  [255, 140, 90],
+  [110, 190, 255],
 ];
-const POLLEN = [240, 220, 140];
-const REED = [96, 118, 66];
-const CATTAIL = [118, 76, 46];
-const FIREFLY = [206, 244, 112];
-const CLOUD = [176, 186, 210];
-const DEEP = [
-  [80, 120, 210],
-  [150, 96, 205],
-  [90, 172, 205],
+const POLLEN = [255, 222, 120];
+const PAD = [18, 92, 50];
+const PAD_LIGHT = [34, 130, 70];
+const PAD_RIM = [70, 184, 96];
+const LOTUS = [255, 110, 186];
+const LOTUS_HEART = [255, 226, 120];
+const MOON_GOLD = [255, 222, 140];
+const RIPPLE = [80, 200, 230];
+const RAIN = [130, 196, 255];
+const PLANKTON = [
+  [70, 220, 255],
+  [255, 90, 220],
+  [160, 110, 255],
 ];
-const SAND = [96, 82, 62];
-const FOAM = [196, 218, 236];
-const SEA = [70, 112, 160];
-const SHELL = [226, 204, 182];
-const MOUNT = [96, 100, 128];
-const MOUNT_FAR = [72, 76, 104];
-const EMBER = [255, 140, 60];
-const RAY = [96, 156, 214];
-const BARK = [104, 74, 50];
-const BARK_DARK = [70, 50, 36];
-const LEAF = [84, 140, 70];
-const LEAF_FALL = [150, 104, 54];
-const ROCK = [110, 100, 96];
-const MOSS = [70, 110, 64];
-const SNOW = [206, 218, 240];
-const PINE = [56, 84, 80];
-const HOWL = [200, 214, 255];
-const TRUNK = [84, 62, 46];
-const TRUNK_DARK = [52, 40, 32];
-const CANOPY = [44, 78, 56];
-const CANOPY_LIT = [62, 104, 70];
-const FERN = [56, 96, 60];
-const DREAM = [200, 210, 255];
+const SURFACE = [24, 80, 190];
+const REED = [44, 140, 80];
+const CATTAIL = [170, 100, 50];
+const WATER = [50, 170, 210];
+const FIREFLY = [190, 255, 90];
+const SUN = [255, 70, 56];
+const SUN_TOP = [255, 150, 90];
+const MIST = [255, 140, 170];
+const MOUNT_SIL = [36, 26, 70];
+const RAY = [40, 180, 210];
+const KELP = [40, 180, 110];
+const CORALS = [
+  [255, 90, 130],
+  [255, 160, 60],
+  [190, 100, 255],
+];
+const BUBBLE = [150, 220, 255];
+const PINES = [
+  [6, 18, 14],
+  [9, 28, 20],
+  [13, 40, 28],
+];
+const PINE_EDGE = [30, 78, 52];
+const CHAR = [26, 14, 12];
+const FOREST_FIRE = [
+  [255, 246, 200],
+  [255, 206, 80],
+  [255, 130, 36],
+  [214, 50, 26],
+];
+const EMBER = [255, 160, 70];
+const SMOKE = [90, 84, 90];
+const FIRE_GLOW = [255, 96, 30];
+const MOON = [255, 238, 176];
+const MOON_SHADE = [214, 196, 136];
+const NIGHT_CLOUD = [90, 74, 150];
+const HILLS = [30, 20, 56];
 
+// stars: always there on the black, brighter at night
 function initStars(st, sky) {
   st.stars = [];
-  const n = Math.round((st.cols * st.rows * sky) / 140);
+  const n = Math.round((st.cols * st.rows * sky) / 150);
   for (let q = 0; q < n; q++) {
     const r = Math.random();
     st.stars.push({ i: rand(0, st.cols) | 0, j: rand(0, st.rows * sky) | 0, ph: rand(0, TAU), sp: rand(0.5, 2), ch: r < 0.07 ? "+" : r < 0.5 ? "." : "·" });
@@ -2501,24 +3203,49 @@ function initStars(st, sky) {
 }
 
 function drawStars(st, t) {
-  if (light.night < 0.03) return;
+  const k = 0.35 + 0.65 * light.night;
   for (const s of st.stars) {
     const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
-    ink(s.i, s.j, s.ch, STAR, light.night * (0.1 + 0.42 * tw * tw));
+    ink(s.i, s.j, s.ch, STAR, k * (0.1 + 0.45 * tw * tw));
   }
+}
+
+// a glowing disc (sun, moon) with a soft halo; `shade(i, j, d)` can darken parts of it
+function glowDisc(ci, cj, r, top, bottom, a, halo, shade) {
+  const H = r * halo;
+  for (let j = Math.floor(cj - H); j <= cj + H; j++) {
+    for (let i = Math.floor(ci - H); i <= ci + H; i++) {
+      const d = Math.hypot(i + 0.5 - ci, j + 0.5 - cj);
+      if (d < r) {
+        const c = mix(top, bottom, clamp((j + 0.5 - (cj - r)) / (2 * r), 0, 1));
+        paint(i, j, shade ? shade(i, j, d, c) : c, a);
+      } else if (d < H) paint(i, j, bottom, a * 0.2 * sq(1 - (d - r) / (H - r)));
+    }
+  }
+}
+
+// a silhouette filled down to the bottom of the screen
+function fillRidge(r, c, a) {
+  for (let i = 0; i < r.length; i++) for (let j = Math.floor(r[i]); j < R.rows; j++) paint(i, j, c, a);
+}
+
+function ridgeLine(cols, base, amp, f, seed) {
+  const r = new Float32Array(cols);
+  for (let i = 0; i < cols; i++) r[i] = base - amp * vnoise(i * f, 3, seed) - amp * 0.4 * vnoise(i * f * 2.7, 5, seed + 1);
+  return r;
 }
 
 function makePads(st, n, r0, r1, flowerChance) {
   const pads = [];
   for (let q = 0; q < n * 6 && pads.length < n; q++) {
-    const p = { ci: rand(0, st.cols), cj: rand(0, st.rows), r: rand(r0, r1), notch: rand(0, TAU), flower: Math.random() < flowerChance, seed: (Math.random() * 1e6) | 0 };
+    const p = { ci: rand(0, st.cols), cj: rand(0, st.rows), r: rand(r0, r1), notch: rand(0, TAU), flower: Math.random() < flowerChance, seed: (Math.random() * 1e6) | 0, ph: rand(0, TAU) };
     if (pads.some((o) => Math.hypot(o.ci - p.ci, o.cj - p.cj) < o.r + p.r + 3)) continue;
     pads.push(p);
   }
   return pads;
 }
 
-function drawPads(st, alpha) {
+function drawPads(st, alpha, t) {
   for (const p of st.pads) {
     const r = p.r;
     for (let j = Math.floor(p.cj - r); j <= Math.ceil(p.cj + r); j++) {
@@ -2528,29 +3255,30 @@ function drawPads(st, alpha) {
         const d = Math.hypot(dx, dy) / r;
         if (d > 1) continue;
         if (d > 0.3 && Math.abs(angleDiff(Math.atan2(dy, dx), p.notch)) < 0.2) continue; // the notch
-        const c = d > 0.8 ? PAD_RIM : hash2(i, j, p.seed) > 0.85 ? PAD_LIGHT : PAD;
-        paint(i, j, c, alpha);
+        paint(i, j, d > 0.82 ? PAD_RIM : hash2(i, j, p.seed) > 0.86 ? PAD_LIGHT : PAD, alpha);
       }
     }
     if (p.flower) {
+      // a pink lotus, glowing softly
       const fi = Math.round(p.ci - r * 0.3);
       const fj = Math.round(p.cj - r * 0.3);
-      ink(fi, fj, "*", LOTUS, 0.85);
-      ink(fi - 1, fj, "(", LOTUS, 0.55);
-      ink(fi + 1, fj, ")", LOTUS, 0.55);
+      const glow = 0.85 + 0.15 * Math.sin(t * 0.8 + p.ph);
+      paint(fi, fj, LOTUS_HEART, glow);
+      for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) paint(fi + a, fj + b, LOTUS, glow);
+      for (const [a, b] of [[-1, -1], [1, -1]]) paint(fi + a, fj + b, LOTUS, glow * 0.55);
     }
   }
 }
 
 function makeGrass(st, chance, maxH) {
   const g = [];
-  for (let i = 0; i < st.cols; i++) if (Math.random() < chance) g.push({ i, h: 1 + ((Math.random() * maxH) | 0), ph: rand(0, TAU) });
+  for (let i = 0; i < st.cols; i++) if (Math.random() < chance) g.push({ i, h: 1 + ((Math.random() * maxH) | 0), ph: rand(0, TAU), c: Math.random() < 0.35 ? GRASS_LIGHT : GRASS });
   return g;
 }
 
 function drawGrass(st, t, alpha) {
   const base = st.rows - 1;
-  for (const b of st.grass) stalk(b.i, base, b.h, Math.sin(t * 0.8 + b.ph) * 0.35 * b.h, GRASS, alpha);
+  for (const b of st.grass) stalk(b.i, base, b.h, Math.sin(t * 0.8 + b.ph) * 0.35 * b.h, b.c, alpha);
 }
 
 function makeFlies(st, n) {
@@ -2560,172 +3288,330 @@ function makeFlies(st, n) {
 }
 
 function drawFlies(st, t) {
-  if (light.night < 0.05) return;
+  const k = 0.45 + 0.55 * light.night;
   for (const f of st.flies) {
     const x = f.x + Math.sin(t * f.sp + f.ph) * 7;
     const y = f.y + Math.sin(t * f.sp * 1.3 + f.ph * 2) * 4;
     const glow = Math.pow(Math.max(0, Math.sin(t * f.blink + f.ph)), 3);
     if (glow < 0.05) continue;
-    ink(x, y, glow > 0.6 ? "*" : "·", FIREFLY, light.night * glow * 0.85);
+    ink(x, y, glow > 0.6 ? "*" : "·", FIREFLY, k * glow * 0.95);
+    if (glow > 0.7) paint(x, y, FIREFLY, k * (glow - 0.7) * 0.8);
   }
 }
 
+// rings spreading on still water (rain, fish rising)
+function stepRings(st, t, dt, rate, maxR, color) {
+  if (Math.random() < dt * rate) st.rings.push({ x: rand(0, st.cols), y: rand(st.rows * 0.15, st.rows), born: t, R: rand(maxR * 0.5, maxR) });
+  for (let q = st.rings.length - 1; q >= 0; q--) {
+    const g = st.rings[q];
+    const p = (t - g.born) / 2.6;
+    if (p > 1) {
+      st.rings.splice(q, 1);
+      continue;
+    }
+    const r = 0.5 + g.R * (1 - Math.pow(1 - p, 2));
+    const a = 0.6 * (1 - p);
+    const n = Math.max(6, Math.ceil(TAU * r * 1.1));
+    for (let k = 0; k < n; k++) {
+      const ang = (k / n) * TAU;
+      ink(g.x + Math.cos(ang) * r, g.y + Math.sin(ang) * r * 0.55, "·", color, a);
+    }
+  }
+}
+
+// a tree's fire: intensity f (0..1), how charred it is
+const FIRE_BURN = 9; // seconds a tree burns at full strength
+const FIRE_STATE = { f: 0, char: 0 };
+function forestFire(tr, t) {
+  FIRE_STATE.f = 0;
+  FIRE_STATE.char = 0;
+  if (tr.at < 0 || t < tr.at) return FIRE_STATE;
+  const age = t - tr.at;
+  FIRE_STATE.f = clamp(age / 1.2, 0, 1) * clamp(1 - (age - FIRE_BURN) / 3, 0, 1);
+  // charred as it burns, then slowly green again
+  FIRE_STATE.char = clamp((age - 1.5) / 4, 0, 1) * clamp(1 - (age - FIRE_BURN - 14) / 8, 0, 1);
+  if (age > FIRE_BURN + 22) {
+    tr.at = -1;
+    tr.spread = false;
+  }
+  return FIRE_STATE;
+}
+
+// the forest seen from above: tree crowns packed over the whole screen, the
+// dark forest floor showing between them. Each crown's cells are worked out once.
+function makeForest(st) {
+  st.trees = [];
+  const area = st.cols * st.rows;
+  for (let q = 0; q < area / 9 && st.trees.length < area / 24; q++) {
+    const r = rand(2.4, 5.2);
+    const x = rand(-2, st.cols + 2);
+    const y = rand(-2, st.rows + 2);
+    if (st.trees.some((o) => Math.hypot(o.x - x, o.y - y) < (o.r + r) * 0.78)) continue;
+    st.trees.push({ x, y, r, pine: Math.random() < 0.6, tone: rand(0.75, 1.15), seed: (Math.random() * 1e6) | 0, at: -1, spread: false, cells: null });
+  }
+  // the bigger crowns sit on top
+  st.trees.sort((a, b) => a.r - b.r);
+  for (const tr of st.trees) {
+    tr.cells = [];
+    const pts = tr.pine ? 9 : 6;
+    for (let j = Math.floor(tr.y - tr.r - 1); j <= tr.y + tr.r + 1; j++) {
+      for (let i = Math.floor(tr.x - tr.r - 1); i <= tr.x + tr.r + 1; i++) {
+        const dx = i + 0.5 - tr.x;
+        const dy = j + 0.5 - tr.y;
+        const d = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        // pines: a star of needle tips; broadleaf trees: soft lumpy rounds
+        const edge = tr.pine ? tr.r * (0.78 + 0.22 * Math.abs(Math.cos(ang * pts * 0.5 + tr.seed))) : tr.r * (0.85 + 0.15 * vnoise(Math.cos(ang) * 2 + 5, Math.sin(ang) * 2, tr.seed));
+        if (d > edge) continue;
+        // lit from the top left: a bright rim on that side, shade on the other
+        const lit = -(dx + dy) / (Math.SQRT2 * tr.r);
+        const k = d / edge;
+        let c = mix(PINES[k < 0.35 ? 2 : k < 0.75 ? 1 : 0], PINES[2], clamp(lit * 0.6, 0, 1));
+        if (k > 0.72 && lit > 0.25) c = mix(c, PINE_EDGE, 0.55);
+        if (tr.pine && k < 0.18) c = mix(c, PINE_EDGE, 0.35); // the pointed tip
+        tr.cells.push(i, j, c[0] * tr.tone, c[1] * tr.tone, c[2] * tr.tone);
+      }
+    }
+  }
+}
+
+const TREE_C = [0, 0, 0];
+function drawCrown(st, tr, t, dt) {
+  const { f, char } = forestFire(tr, t);
+  const cells = tr.cells;
+  for (let q = 0; q < cells.length; q += 5) {
+    const i = cells[q];
+    const j = cells[q + 1];
+    TREE_C[0] = cells[q + 2];
+    TREE_C[1] = cells[q + 3];
+    TREE_C[2] = cells[q + 4];
+    let c = TREE_C;
+    if (char > 0) c = mix(c, CHAR, char);
+    if (f > 0) {
+      // dark, charring needles with tongues of flame running through them
+      c = mix(c, CHAR, f * 0.7);
+      const heat = vnoise(i * 0.8 - t * 2, j * 0.8 + t * 3, tr.seed) * f * (1.15 - 0.4 * Math.hypot(i + 0.5 - tr.x, j + 0.5 - tr.y) / tr.r);
+      if (heat > 0.74) c = FOREST_FIRE[1];
+      else if (heat > 0.62) c = FOREST_FIRE[2];
+      else if (heat > 0.5) c = FOREST_FIRE[3];
+      else if (heat > 0.4) c = mix(c, FOREST_FIRE[3], 0.45);
+    }
+    paint(i, j, c, 1);
+  }
+  if (f <= 0) return;
+  // the fire's glow on the forest floor around the tree
+  const gr = tr.r + 2.5;
+  const n = Math.ceil(TAU * gr);
+  for (let q = 0; q < n; q++) {
+    const ang = (q / n) * TAU;
+    for (let k = 0; k < 2; k++) paint(tr.x + Math.cos(ang) * (gr - k), tr.y + Math.sin(ang) * (gr - k), FIRE_GLOW, 0.18 * f * (0.6 + 0.4 * Math.sin(t * 7 + q)));
+  }
+  // flames flickering over the crown
+  for (let q = 0; q < 6 * f; q++) {
+    const ang = hash2(q, (t * 6) | 0, tr.seed) * TAU;
+    const d = hash2(q + 9, (t * 6) | 0, tr.seed) * tr.r * 0.8;
+    ink(tr.x + Math.cos(ang) * d, tr.y + Math.sin(ang) * d, pick(["^", "*", "'"]), FOREST_FIRE[q % 3 === 0 ? 0 : 1], 0.95);
+  }
+  // embers and smoke drifting off
+  if (Math.random() < dt * 2.5 * f) spark((tr.x + rand(-0.6, 0.6) * tr.r) * R.cell, (tr.y + rand(-0.6, 0.6) * tr.r) * R.cell, { vx: rand(-14, 14) * R.dpr, vy: -rand(8, 26) * R.dpr, wob: 10 * R.dpr, drag: 0.7, life: rand(1.5, 3), ch: pick(["*", "·", "'"]), c: EMBER, a: 0.9, front: false });
+  if (Math.random() < dt * 1.2 * f) spark(tr.x * R.cell, tr.y * R.cell, { vx: rand(4, 14) * R.dpr, vy: -rand(4, 12) * R.dpr, wob: 6 * R.dpr, drag: 0.85, life: rand(2.5, 4), ch: "oO°", c: SMOKE, a: 0.4, front: false });
+  // the fire spreads to the neighbouring crowns
+  if (!tr.spread && t - tr.at > 1.4) {
+    tr.spread = true;
+    for (const o of st.trees) {
+      if (o === tr || o.at >= 0) continue;
+      if (Math.hypot(o.x - tr.x, o.y - tr.y) < tr.r + o.r + 3) o.at = t + rand(0.4, 2.2);
+    }
+  }
+}
+
+// the dragon scene's tree under a point, the crown on top first
+function forestTreeAt(x, y) {
+  const s = scenes.find((q) => q.id === "dragons" && !q.leaving && q.st && q.st.trees);
+  if (!s) return null;
+  const ci = x / R.cell;
+  const cj = y / R.cell;
+  for (let q = s.st.trees.length - 1; q >= 0; q--) {
+    const tr = s.st.trees[q];
+    if (Math.hypot(ci - tr.x, cj - tr.y) < tr.r * 0.95) return { tr, st: s.st };
+  }
+  return null;
+}
+
 const SCENES = {
-  // a meadow: flowers along the bottom, pollen in the air
+  // a meadow at night: grass along the bottom, bright little flowers, golden pollen
   butterflies: {
     init(st) {
-      initStars(st, 0.6);
-      st.grass = makeGrass(st, 0.5, 2);
+      initStars(st, 0.5);
+      st.grass = makeGrass(st, 0.85, 4);
       st.flowers = [];
-      const n = Math.round(st.cols / 6);
-      for (let q = 0; q < n; q++) st.flowers.push({ i: rand(0, st.cols), h: 2 + ((Math.random() * 6) | 0), ph: rand(0, TAU), ch: pick("*o@+x"), c: pick(PETALS) });
+      const n = Math.round(st.cols / 7);
+      for (let q = 0; q < n; q++) st.flowers.push({ i: rand(0, st.cols), h: 3 + ((Math.random() * 7) | 0), ph: rand(0, TAU), c: pick(PETALS) });
       st.pollen = [];
-      for (let q = 0; q < Math.round(st.cols / 12); q++) st.pollen.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.3, 0.9), ph: rand(0, TAU) });
+      for (let q = 0; q < Math.round(st.cols / 9); q++) st.pollen.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.3, 0.9), ph: rand(0, TAU) });
     },
     under(st, t, dt) {
       drawStars(st, t);
-      drawGrass(st, t, 0.34);
+      drawGrass(st, t, 0.6);
       const base = st.rows - 1;
       for (const f of st.flowers) {
-        const tip = stalk(f.i, base, f.h, Math.sin(t * 0.9 + f.ph) * 0.3 * f.h, STEM, 0.34);
-        ink(tip, base - f.h, f.ch, f.c, 0.62);
+        const tip = stalk(f.i, base, f.h, Math.sin(t * 0.9 + f.ph) * 0.3 * f.h, STEM, 0.55);
+        const j = base - f.h;
+        paint(tip, j, mix(f.c, WHITE, 0.45), 0.95);
+        for (const [a, b] of [[-1, 0], [1, 0], [0, -1]]) paint(tip + a, j + b, f.c, 0.9);
       }
       for (const p of st.pollen) {
         p.y -= p.sp * dt;
         p.x += p.sp * 0.6 * dt;
         if (p.y < 0) p.y = st.rows;
         if (p.x > st.cols) p.x = 0;
-        ink(p.x + Math.sin(t * 0.7 + p.ph) * 1.5, p.y, "·", POLLEN, 0.14 + 0.12 * Math.sin(t * 1.3 + p.ph));
+        const tw = 0.5 + 0.5 * Math.sin(t * 1.3 + p.ph);
+        ink(p.x + Math.sin(t * 0.7 + p.ph) * 1.5, p.y, tw > 0.85 ? "*" : "·", POLLEN, 0.25 + 0.5 * tw);
       }
     },
   },
 
-  // a pond: slow ripples on the water, lily pads the koi swim under
+  // a pond under the moon: its golden reflection shimmering, rings on the water, lotus on the pads
   koi: {
     init(st) {
-      initStars(st, 1);
-      st.pads = makePads(st, Math.max(3, Math.round((st.cols * st.rows) / 5600)), 4.5, 8, 0.5);
+      st.pads = makePads(st, Math.max(3, Math.round((st.cols * st.rows) / 5600)), 4.5, 8, 0.6);
+      st.mx = st.cols * rand(0.6, 0.8);
+      st.rings = [];
     },
-    under(st, t) {
-      drawStars(st, t);
-      for (let j = 1; j < st.rows; j += 3) {
-        for (let i = 0; i < st.cols; i++) {
-          const n = vnoise(i * 0.08 + t * 0.22 + j * 3.1, j * 0.3 + t * 0.04, 11);
-          if (n < 0.7) continue;
-          ink(i, j, n > 0.8 ? "~" : "-", WATER, (n - 0.7) * 1.5);
+    under(st, t, dt) {
+      for (let j = 1; j < st.rows; j++) {
+        const s = j / st.rows;
+        const w = 1 + 5 * s;
+        for (let i = Math.floor(st.mx - w); i <= st.mx + w; i++) {
+          const n = vnoise(i * 0.6 + t * 0.6, j * 0.5 - t * 0.3, 7);
+          const edge = 1 - Math.abs(i + 0.5 - st.mx) / w;
+          if (n * edge < 0.32) continue;
+          ink(i, j, n > 0.7 ? "~" : "-", MOON_GOLD, Math.min(0.9, (n * edge - 0.32) * 2.2) * (0.5 + 0.5 * s));
         }
       }
+      stepRings(st, t, dt, 0.5, 6, RIPPLE);
     },
-    over(st) {
-      drawPads(st, 0.8);
+    over(st, t) {
+      drawPads(st, 0.92, t);
     },
   },
 
-  // deep water: specks drifting up out of the dark
+  // the deep: a faint blue glow from the surface far above, plankton twinkling in the dark
   jellyfish: {
     init(st) {
       st.specks = [];
-      const n = Math.round((st.cols * st.rows) / 200);
-      for (let q = 0; q < n; q++) st.specks.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.25, 1.3), ph: rand(0, TAU), ch: pick("··.°o"), c: pick(DEEP), a: rand(0.12, 0.4) });
+      const n = Math.round((st.cols * st.rows) / 150);
+      for (let q = 0; q < n; q++) st.specks.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.2, 0.9), ph: rand(0, TAU), tw: rand(0.4, 1.6), c: pick(PLANKTON) });
     },
     under(st, t, dt) {
+      const top = Math.min(10, st.rows * 0.2);
+      for (let j = 0; j < top; j++) {
+        const a = 0.22 * sq(1 - j / top);
+        for (let i = 0; i < st.cols; i++) paint(i, j, SURFACE, a * (0.75 + 0.25 * vnoise(i * 0.12 + t * 0.2, j * 0.3, 21)));
+      }
       for (const p of st.specks) {
         p.y -= p.sp * dt;
         if (p.y < -1) {
           p.y = st.rows + 1;
           p.x = rand(0, st.cols);
         }
-        ink(p.x + Math.sin(t * 0.4 + p.ph) * 1.2, p.y, p.ch, p.c, p.a);
+        const glow = Math.pow(0.5 + 0.5 * Math.sin(t * p.tw + p.ph), 3);
+        const x = p.x + Math.sin(t * 0.4 + p.ph) * 1.2;
+        ink(x, p.y, glow > 0.7 ? "*" : "·", p.c, 0.12 + 0.75 * glow);
       }
     },
   },
 
-  // a marsh: cattails and reeds along the bottom over still water
+  // a marsh: reeds and cattails standing in still water, their reflections below, fireflies
   dragonflies: {
     init(st) {
-      initStars(st, 0.6);
-      st.flies = makeFlies(st, 10);
+      initStars(st, 0.5);
+      st.flies = makeFlies(st, 16);
+      st.line = st.rows - Math.max(4, Math.round(st.rows * 0.1));
       st.reeds = [];
-      const n = Math.round(st.cols / 4);
-      for (let q = 0; q < n; q++) st.reeds.push({ i: rand(0, st.cols), h: 4 + ((Math.random() * 9) | 0), ph: rand(0, TAU), cat: Math.random() < 0.4 });
+      const n = Math.round(st.cols / 3.5);
+      for (let q = 0; q < n; q++) st.reeds.push({ i: rand(0, st.cols), h: 4 + ((Math.random() * 11) | 0), ph: rand(0, TAU), cat: Math.random() < 0.35 });
     },
     under(st, t) {
       drawStars(st, t);
-      const base = st.rows - 1;
-      for (let j = st.rows - 5; j < st.rows; j++) {
-        for (let i = 0; i < st.cols; i++) {
-          const n = vnoise(i * 0.1 + t * 0.15, j * 0.8, 5);
-          if (n > 0.72) ink(i, j, "~", WATER, (n - 0.72) * 1.2);
-        }
+      const base = st.line;
+      for (let i = 0; i < st.cols; i++) {
+        const n = vnoise(i * 0.15 + t * 0.3, 2, 5);
+        ink(i, base + 1, n > 0.55 ? "~" : "-", WATER, 0.35 + 0.35 * n);
       }
       for (const r of st.reeds) {
-        const tip = stalk(r.i, base, r.h, Math.sin(t * 0.6 + r.ph) * 0.18 * r.h, REED, 0.46);
+        const lean = Math.sin(t * 0.6 + r.ph) * 0.18 * r.h;
+        const tip = stalk(r.i, base, r.h, lean, REED, 0.75);
+        // the reflection: upside down and dimmer, broken by the water
+        for (let k = 0; k < Math.min(r.h, st.rows - base - 2); k++) if (hash2(r.i | 0, k, (t * 2) | 0) > 0.35) ink(r.i + lean * (k / r.h), base + 2 + k, "|", REED, 0.22);
         if (!r.cat) continue;
-        paint(tip, base - r.h, CATTAIL, 0.85);
-        paint(tip, base - r.h - 1, CATTAIL, 0.85);
-        ink(tip, base - r.h - 2, "'", REED, 0.4);
+        paint(tip, base - r.h, CATTAIL, 0.95);
+        paint(tip, base - r.h - 1, CATTAIL, 0.95);
+        ink(tip, base - r.h - 2, "'", REED, 0.6);
       }
       drawFlies(st, t);
     },
   },
 
-  // a pond bank: lily pads to sit on, grass, fireflies at night
+  // a lily pond in the rain: pads and lotus, raindrop rings, fireflies in the grass
   frogs: {
     init(st) {
-      initStars(st, 0.6);
-      st.pads = makePads(st, Math.max(4, Math.round((st.cols * st.rows) / 4200)), 5, 9, 0.3);
-      st.grass = makeGrass(st, 0.7, 4);
-      st.flies = makeFlies(st, 18);
-    },
-    under(st, t) {
-      drawStars(st, t);
-      drawPads(st, 0.7);
-      drawGrass(st, t, 0.4);
-      drawFlies(st, t);
-    },
-  },
-
-  // open sky: slow clouds, stars at night
-  cranes: {
-    init(st) {
-      initStars(st, 0.9);
-      st.clouds = [];
-      const n = Math.max(3, Math.round((st.cols * st.rows) / 5500));
-      for (let q = 0; q < n; q++) st.clouds.push({ x: rand(-10, st.cols), y: rand(2, st.rows * 0.85), rx: rand(9, 22), ry: rand(2.2, 4.2), sp: rand(0.25, 0.7), seed: (Math.random() * 1e6) | 0 });
+      initStars(st, 0.4);
+      st.pads = makePads(st, Math.max(4, Math.round((st.cols * st.rows) / 4200)), 5, 9, 0.45);
+      st.grass = makeGrass(st, 0.6, 3);
+      st.flies = makeFlies(st, 10);
+      st.rings = [];
     },
     under(st, t, dt) {
       drawStars(st, t);
-      for (const c of st.clouds) {
-        c.x += c.sp * dt;
-        if (c.x - c.rx > st.cols) {
-          c.x = -c.rx;
-          c.y = rand(2, st.rows * 0.85);
-        }
-        for (let j = Math.floor(c.y - c.ry); j <= Math.ceil(c.y + c.ry); j++) {
-          for (let i = Math.floor(c.x - c.rx); i <= Math.ceil(c.x + c.rx); i++) {
-            const e = sq((i + 0.5 - c.x) / c.rx) + sq((j + 0.5 - c.y) / c.ry);
-            if (e >= 1) continue;
-            const dens = (1 - e) * 0.75 + vnoise((i - c.x) * 0.22, j * 0.45, c.seed) * 0.55 - 0.35;
-            if (dens < 0.12) continue;
-            ink(i, j, dens > 0.55 ? "=" : dens > 0.35 ? "-" : ".", CLOUD, 0.1 + 0.3 * Math.min(1, dens));
-          }
-        }
-      }
+      stepRings(st, t, dt, 2.2, 3.5, RAIN);
+      drawPads(st, 0.85, t);
+      drawGrass(st, t, 0.55);
+      drawFlies(st, t);
     },
   },
 
-  // open water: shafts of light from the surface, drifting specks
+  // a red sun low over the mountains, bands of pink mist drifting across it
+  cranes: {
+    init(st) {
+      initStars(st, 0.45);
+      st.sx = st.cols * rand(0.62, 0.78);
+      st.sy = st.rows * 0.64;
+      st.sr = Math.max(5, Math.min(st.rows * 0.17, 16));
+      st.ridge = ridgeLine(st.cols, st.rows - 1, Math.max(4, st.rows * 0.16), 0.03, 41);
+      st.mist = [];
+      for (let q = 0; q < 5; q++) st.mist.push({ y: st.sy + rand(-1.2, 1.2) * st.sr, x: rand(0, st.cols), w: rand(14, 34), sp: rand(0.3, 0.8) });
+    },
+    under(st, t, dt) {
+      drawStars(st, t);
+      glowDisc(st.sx, st.sy, st.sr, SUN_TOP, SUN, 0.95, 2.4);
+      for (const m of st.mist) {
+        m.x += m.sp * dt;
+        if (m.x - m.w > st.cols) m.x = -m.w;
+        for (let i = Math.floor(m.x - m.w); i <= m.x + m.w; i++) {
+          const e = 1 - Math.abs(i - m.x) / m.w;
+          ink(i, m.y, e > 0.5 ? "=" : "-", MIST, 0.25 + 0.6 * e);
+        }
+      }
+      fillRidge(st.ridge, MOUNT_SIL, 1);
+    },
+  },
+
+  // a reef: shafts of light from the surface, kelp swaying, bright corals, bubbles rising
   shoal: {
     init(st) {
       st.rays = [];
-      for (let q = 0; q < 4; q++) st.rays.push({ x: rand(0.1, 0.9) * st.cols, w: rand(5, 11), slope: rand(0.2, 0.45), ph: rand(0, TAU), a: rand(0.05, 0.09) });
-      st.specks = [];
-      for (let q = 0; q < Math.round((st.cols * st.rows) / 260); q++) st.specks.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.1, 0.5), ph: rand(0, TAU), a: rand(0.08, 0.22) });
+      for (let q = 0; q < 4; q++) st.rays.push({ x: rand(0.1, 0.9) * st.cols, w: rand(5, 11), slope: rand(0.2, 0.45), ph: rand(0, TAU), a: rand(0.08, 0.13) });
+      st.kelp = [];
+      for (let q = 0; q < Math.round(st.cols / 9); q++) st.kelp.push({ i: rand(0, st.cols), h: 6 + ((Math.random() * 12) | 0), ph: rand(0, TAU) });
+      st.coral = [];
+      for (let q = 0; q < Math.round(st.cols / 14); q++) st.coral.push({ i: rand(0, st.cols), r: rand(1.5, 3.2), c: pick(CORALS), seed: (Math.random() * 1e6) | 0 });
+      st.bubbles = [];
     },
     under(st, t, dt) {
       for (const r of st.rays) {
         const x0 = r.x + Math.sin(t * 0.08 + r.ph) * 5;
-        const fade = Math.max(st.rows * 0.75, 1);
+        const fade = Math.max(st.rows * 0.8, 1);
         for (let j = 0; j < fade; j++) {
           const fall = 1 - j / fade;
           const c = x0 + j * r.slope;
@@ -2735,327 +3621,72 @@ const SCENES = {
           }
         }
       }
-      for (const p of st.specks) {
-        p.y -= p.sp * dt;
-        if (p.y < 0) p.y = st.rows;
-        ink(p.x + Math.sin(t * 0.3 + p.ph) * 1.5, p.y, "·", WATER, p.a);
-      }
-    },
-  },
-
-  // a beach: waves washing in at the top, sand and shells below
-  crabs: {
-    init(st) {
-      st.grains = [];
-      for (let j = 0; j < st.rows; j++) {
-        const p = 0.015 + 0.07 * Math.pow(j / st.rows, 1.5);
-        for (let i = 0; i < st.cols; i++) if (Math.random() < p) st.grains.push(i, j, rand(0.18, 0.4));
-      }
-      st.shells = [];
-      for (let q = 0; q < Math.max(4, Math.round(st.cols / 30)); q++) st.shells.push({ i: rand(0, st.cols) | 0, j: rand(st.rows * 0.35, st.rows) | 0, ch: pick("@&*%") });
-      st.sea = Math.max(5, st.rows * 0.16);
-      st.shore = new Float32Array(st.cols);
-    },
-    under(st, t) {
-      for (let i = 0; i < st.cols; i++) st.shore[i] = st.sea + 2.6 * Math.sin(i * 0.045 + t * 0.35) + 1.4 * Math.sin(i * 0.11 - t * 0.25) + 1.8 * Math.sin(t * 0.4);
-      const g = st.grains;
-      for (let q = 0; q < g.length; q += 3) if (g[q + 1] > st.shore[g[q]] + 1) paint(g[q], g[q + 1], SAND, g[q + 2]);
-      for (const s of st.shells) if (s.j > st.shore[s.i] + 2) ink(s.i, s.j, s.ch, SHELL, 0.42);
-      for (let i = 0; i < st.cols; i++) {
-        const s = Math.round(st.shore[i]);
-        const f = vnoise(i * 0.3 + t * 0.8, 1, 9);
-        if (f > 0.3) ink(i, s, f > 0.6 ? "~" : "-", FOAM, 0.25 + 0.4 * f);
-        if (f > 0.62) ink(i, s - 2, "-", FOAM, 0.2);
-        for (let j = 0; j < s - 1; j += 2) {
-          const n = vnoise(i * 0.1 + t * 0.3, j * 0.5, 5);
-          if (n > 0.72) ink(i, j, "~", SEA, (n - 0.72) * 1.4);
+      const base = st.rows - 1;
+      for (const k of st.kelp) {
+        for (let q = 0; q < k.h; q++) {
+          const s = q / k.h;
+          const x = k.i + Math.sin(t * 0.7 + k.ph + q * 0.35) * 1.6 * s;
+          ink(x, base - q, q & 1 ? ")" : "(", KELP, 0.75 - 0.3 * s);
         }
       }
+      for (const c of st.coral) {
+        for (let j = Math.floor(base - c.r * 1.6); j <= base; j++)
+          for (let i = Math.floor(c.i - c.r); i <= c.i + c.r; i++) {
+            const d = Math.hypot((i + 0.5 - c.i) / c.r, (j + 0.5 - base) / (c.r * 1.6));
+            if (d < 1 && hash2(i, j, c.seed) > d * 0.55) paint(i, j, c.c, 0.9);
+          }
+        if (Math.random() < dt * 0.4) st.bubbles.push({ x: c.i, y: base - c.r * 1.6, sp: rand(2, 4), ph: rand(0, TAU) });
+      }
+      for (let q = st.bubbles.length - 1; q >= 0; q--) {
+        const b = st.bubbles[q];
+        b.y -= b.sp * dt;
+        if (b.y < -1) {
+          st.bubbles.splice(q, 1);
+          continue;
+        }
+        ink(b.x + Math.sin(t * 2 + b.ph) * 0.8, b.y, b.y < st.rows * 0.5 ? "o" : "°", BUBBLE, 0.7);
+      }
     },
   },
 
-  // mountains on the horizon, embers drifting up
+  // a dark forest seen from above. Click a tree: the dragon sets it alight, and the fire spreads
   dragons: {
     init(st) {
-      initStars(st, 0.7);
-      st.far = new Float32Array(st.cols);
-      st.near = new Float32Array(st.cols);
-      for (let i = 0; i < st.cols; i++) {
-        st.far[i] = st.rows * 0.8 - 10 * vnoise(i * 0.045, 3, 31) - 4 * vnoise(i * 0.12, 5, 32);
-        st.near[i] = st.rows - 2 - 7 * vnoise(i * 0.06, 7, 33) - 3 * vnoise(i * 0.17, 9, 34);
-      }
-      st.embers = [];
-      for (let q = 0; q < Math.round(st.cols / 5); q++) st.embers.push({ x: rand(0, st.cols), y: rand(st.rows * 0.3, st.rows), sp: rand(0.8, 2.4), ph: rand(0, TAU), a: rand(0.2, 0.55) });
+      makeForest(st);
     },
     under(st, t, dt) {
-      drawStars(st, t);
-      drawRidge(st.far, MOUNT_FAR, 0.2);
-      drawRidge(st.near, MOUNT, 0.36);
-      const top = st.rows * 0.3;
-      for (const p of st.embers) {
-        p.y -= p.sp * dt;
-        p.x += Math.sin(t * 0.8 + p.ph) * 0.6 * dt;
-        if (p.y < top) {
-          p.y = st.rows;
-          p.x = rand(0, st.cols);
-        }
-        const flick = 0.5 + 0.5 * Math.sin(t * 6 + p.ph);
-        ink(p.x, p.y, flick > 0.85 ? "*" : "·", EMBER, p.a * flick * clamp((p.y - top) / top, 0, 1));
-      }
-    },
-  },
-  // snowy hills under the stars, pines on the far ridge, snow falling
-  wolves: {
-    init(st) {
-      initStars(st, 0.6);
-      howlNotes.length = 0;
-      st.g = WOLF_LANES.map((_, l) => {
-        const g = new Float32Array(st.cols);
-        for (let i = 0; i < st.cols; i++) g[i] = wolfGroundRow(l, i + 0.5, st.rows);
-        return g;
-      });
-      st.pines = [];
-      for (let i = 2; i < st.cols - 2; i++) if (hash2(i, 3, 61) < 0.07) st.pines.push({ i, h: 3 + ((hash2(i, 4, 62) * 4) | 0), l: hash2(i, 5, 63) < 0.6 ? 0 : 1 });
-      st.snow = [];
-      for (let q = 0; q < Math.round((st.cols * st.rows) / 180); q++) st.snow.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.8, 2.2), ph: rand(0, TAU), a: rand(0.12, 0.35) });
-    },
-    under(st, t, dt) {
-      drawStars(st, t);
-      // painted pines standing on the far ridges
-      for (const p of st.pines) {
-        const base = Math.round(st.g[p.l][p.i]);
-        const a = p.l ? 0.5 : 0.36;
-        for (let q = 0; q <= p.h; q++) {
-          const half = q === 0 ? 0 : Math.round(((p.h - q) / p.h) * (p.h * 0.45 + 0.5));
-          for (let i = -half; i <= half; i++) paint(p.i + i, base - q, PINE, a * (q === 0 ? 0.8 : 1));
-        }
-        paint(p.i, base - p.h - 1, PINE, a * 0.7);
-      }
-      // soft snow banks: a lit crest fading down into the dark
-      st.g.forEach((g, l) => {
-        const a = [0.06, 0.075, 0.09, 0.1][l];
-        const depth = 4;
-        for (let i = 0; i < st.cols; i++) {
-          const top = Math.round(g[i]);
-          for (let q = 0; q < depth; q++) paint(i, top + q, SNOW, a * (q === 0 ? 1.6 : Math.pow(1 - q / depth, 1.6)));
-        }
-      });
-      for (const p of st.snow) {
-        p.y += p.sp * dt;
-        p.x += Math.sin(t * 0.7 + p.ph) * 0.5 * dt;
-        if (p.y > st.rows) {
-          p.y = -1;
-          p.x = rand(0, st.cols);
-        }
-        ink(p.x, p.y, p.a > 0.3 ? "*" : "·", SNOW, p.a);
-      }
-      for (let q = howlNotes.length - 1; q >= 0; q--) {
-        const n = howlNotes[q];
-        n.age += dt;
-        if (n.age > n.life) {
-          howlNotes.splice(q, 1);
-          continue;
-        }
-        n.x += n.vx * dt;
-        n.y += n.vy * dt;
-        const p = n.age / n.life;
-        ink(n.x + Math.sin(n.age * 3) * 0.6, n.y, n.ch, HOWL, Math.min(1, n.age * 4) * (1 - p * p));
-      }
+      for (const tr of st.trees) drawCrown(st, tr, t, dt);
     },
   },
 
-  // a forest at night: trunks rooted in two planes of forest floor, each bear asleep at the foot of one
-  bears: {
-    init(st) {
-      initStars(st, 0.45);
-      sleepNotes.length = 0;
-      st.g = BEAR_LANES.map((_, l) => {
-        const g = new Float32Array(st.cols);
-        for (let i = 0; i < st.cols; i++) g[i] = bearGroundRow(l, i + 0.5, st.rows);
-        return g;
-      });
-      st.trees = [];
-      const addTree = (x, lane, w) => {
-        if (st.trees.some((o) => o.lane === lane && Math.abs(o.x - x) < o.w + w + 4)) return;
-        st.trees.push({ x, lane, w, lean: rand(-0.025, 0.025), seed: (Math.random() * 1e6) | 0 });
-      };
-      // a tree behind each bear's back
-      for (const e of entities) {
-        if (e.A.id !== "bears" || e.leaving) continue;
-        const k = scaleFor(e);
-        addTree(e.x / R.cell - e.dir * 6.5 * k, e.lane, e.lane ? rand(3.2, 4.2) : rand(2, 2.6));
-      }
-      // and a few more, mostly on the far plane
-      for (let q = 0; q < Math.round(st.cols / 18); q++) {
-        const lane = Math.random() < 0.7 ? 0 : 1;
-        addTree(rand(0, st.cols), lane, lane ? rand(2.8, 4) : rand(1.6, 2.6));
-      }
-      st.trees.sort((a, b) => a.lane - b.lane);
-      st.ferns = [];
-      for (let q = 0; q < Math.round(st.cols / 8); q++) {
-        const lane = q % 2;
-        const x = rand(0, st.cols);
-        st.ferns.push({ x, lane, h: lane ? rand(2, 3.5) : rand(1.2, 2.2), ph: rand(0, TAU) });
-      }
-    },
-    under(st, t, dt) {
-      drawStars(st, t);
-      for (const tr of st.trees) {
-        const a = tr.lane ? 0.3 : 0.16;
-        const base = st.g[tr.lane][Math.max(0, Math.min(st.cols - 1, Math.round(tr.x)))];
-        for (let j = 0; j <= base + 1; j++) {
-          const c = tr.x + (j - base) * tr.lean;
-          // the trunk flares into roots over its last few rows
-          const flare = Math.max(0, 1 - (base - j) / 4);
-          const w = tr.w * (1 + 0.12 * (j / base) + 0.9 * flare * flare);
-          for (let i = Math.floor(c - w); i <= Math.ceil(c + w); i++) {
-            const off = (i + 0.5 - c) / w;
-            if (Math.abs(off) > 1) continue;
-            const groove = hash2(i, (j / 3) | 0, tr.seed) < 0.22;
-            paint(i, j, groove || off > 0.45 ? TRUNK_DARK : TRUNK, a * (off < -0.4 ? 1.15 : 1));
-          }
-        }
-        for (let q = 0; q < 3; q++) {
-          const cx = tr.x + (hash2(q, 1, tr.seed) - 0.5) * tr.w * 6;
-          const cy = hash2(q, 2, tr.seed) * 5;
-          const r = tr.w * (1.6 + hash2(q, 3, tr.seed));
-          for (let j = Math.floor(cy - r); j <= cy + r * 0.8; j++)
-            for (let i = Math.floor(cx - r * 1.4); i <= cx + r * 1.4; i++) {
-              const d = Math.hypot((i - cx) / 1.4, j - cy) / r;
-              if (d < 1 && hash2(i, j, tr.seed + q) > d * 0.7) paint(i, j, d < 0.5 && j < cy ? CANOPY_LIT : CANOPY, a * 0.9 * (1 - d * 0.5));
-            }
-        }
-      }
-      // forest floor: a mossy crest fading down into the dark
-      st.g.forEach((g, l) => {
-        const a = l ? 0.13 : 0.09;
-        for (let i = 0; i < st.cols; i++) {
-          const top = Math.round(g[i]);
-          for (let q = 0; q < 4; q++) paint(i, top + q, MOSS, a * (q === 0 ? 1.5 : Math.pow(1 - q / 4, 1.6)));
-        }
-      });
-      for (const fe of st.ferns) {
-        const y = st.g[fe.lane][Math.max(0, Math.min(st.cols - 1, Math.round(fe.x)))];
-        const sw = Math.sin(t * 0.6 + fe.ph) * 0.3;
-        const a = fe.lane ? 0.36 : 0.24;
-        for (let q = 0; q < fe.h; q++) {
-          ink(fe.x - 1 - q * 0.4 + sw, y - q, "\\", FERN, a);
-          ink(fe.x + 1 + q * 0.4 + sw, y - q, "/", FERN, a);
-        }
-      }
-      for (let q = sleepNotes.length - 1; q >= 0; q--) {
-        const n = sleepNotes[q];
-        n.age += dt;
-        if (n.age > n.life) {
-          sleepNotes.splice(q, 1);
-          continue;
-        }
-        n.x += n.vx * dt;
-        n.y += n.vy * dt;
-        const p = n.age / n.life;
-        ink(n.x + Math.sin(n.age * 2) * 0.7, n.y, p > 0.4 || n.big ? "Z" : "z", DREAM, 0.85 * Math.min(1, n.age * 3) * (1 - p * p));
-      }
-    },
-  },
-
-  // a night wood: each owl on its own branch, leaves drifting down
-  owls: {
-    init(st) {
-      initStars(st, 0.8);
-      st.flies = makeFlies(st, 10);
-      st.leaves = [];
-      for (let q = 0; q < Math.round(st.cols / 14); q++) st.leaves.push({ x: rand(0, st.cols), y: rand(0, st.rows), sp: rand(0.6, 1.6), ph: rand(0, TAU), ch: pick([",", "'", "`"]) });
-    },
-    under(st, t, dt) {
-      drawStars(st, t);
-      drawFlies(st, t);
-      drawBranches();
-      for (const p of st.leaves) {
-        p.y += p.sp * dt;
-        if (p.y > st.rows) {
-          p.y = -1;
-          p.x = rand(0, st.cols);
-        }
-        ink(p.x + Math.sin(t * 0.9 + p.ph) * 2, p.y, p.ch, LEAF_FALL, 0.3);
-      }
-    },
-  },
-
-  // a cave: stalactites above, stalagmites below, water dripping
+  // a full moon: craters, a soft halo, wisps of cloud passing, dark hills below
   bats: {
     init(st) {
-      st.tites = [];
-      st.mites = [];
-      for (let i = 0; i < st.cols; i++) {
-        if (Math.random() < 0.3) st.tites.push({ i, L: 1 + ((Math.pow(Math.random(), 2) * 10) | 0) });
-        if (Math.random() < 0.18) st.mites.push({ i, L: 1 + ((Math.pow(Math.random(), 2) * 6) | 0) });
-      }
-      st.drops = st.tites.filter((c) => c.L > 3).slice(0, 10).map((c) => ({ i: c.i, from: c.L, y: rand(c.L, st.rows), sp: rand(7, 13) }));
+      initStars(st, 0.75);
+      st.mx = st.cols * rand(0.7, 0.82);
+      st.my = st.rows * 0.28;
+      st.mr = Math.max(4, Math.min(st.rows * 0.13, 11));
+      st.hills = ridgeLine(st.cols, st.rows + 1, Math.max(3, st.rows * 0.1), 0.04, 51);
+      st.clouds = [];
+      for (let q = 0; q < 3; q++) st.clouds.push({ x: rand(0, st.cols), y: st.my + rand(-1.3, 1.6) * st.mr, w: rand(8, 18), sp: rand(0.4, 0.9) });
     },
     under(st, t, dt) {
-      for (const c of st.tites) {
-        for (let k = 0; k < c.L; k++) {
-          const a = 0.5 - 0.25 * (k / c.L);
-          ink(c.i, k, k === c.L - 1 ? "V" : "|", ROCK, a);
-          if (c.L > 5 && k < c.L / 3) {
-            ink(c.i - 1, k, "|", ROCK, a * 0.7);
-            ink(c.i + 1, k, "|", ROCK, a * 0.7);
-          }
+      drawStars(st, t);
+      const seed = 61;
+      glowDisc(st.mx, st.my, st.mr, MOON, MOON, 0.95, 2.6, (i, j, d, c) => (vnoise(i * 0.35, j * 0.35, seed) > 0.62 ? MOON_SHADE : c));
+      for (const c of st.clouds) {
+        c.x += c.sp * dt;
+        if (c.x - c.w > st.cols) c.x = -c.w;
+        for (let i = Math.floor(c.x - c.w); i <= c.x + c.w; i++) {
+          const e = 1 - Math.abs(i - c.x) / c.w;
+          ink(i, c.y, e > 0.5 ? "~" : "-", NIGHT_CLOUD, 0.25 + 0.55 * e);
         }
       }
-      for (const c of st.mites) for (let k = 0; k < c.L; k++) ink(c.i, st.rows - 1 - k, k === c.L - 1 ? "^" : "|", ROCK, 0.3 - 0.12 * (k / c.L));
-      for (const d of st.drops) {
-        d.y += d.sp * dt;
-        if (d.y > st.rows + 4) d.y = d.from;
-        if (d.y < st.rows) ink(d.i, d.y, "'", WATER, 0.45);
-      }
+      fillRidge(st.hills, HILLS, 1);
     },
   },
 };
 
-// a branch under each owl, reaching in from the nearer side of the screen
-function drawBranches() {
-  for (const e of entities) {
-    if (e.leaving || e.A.id !== "owls") continue;
-    const k = scaleFor(e);
-    const j = Math.floor((e.y + 8.6 * k * R.cell) / R.cell);
-    const ci = e.x / R.cell;
-    const left = e.x < R.W / 2;
-    const i0 = left ? 0 : Math.floor(ci - 8 * k);
-    const i1 = left ? Math.ceil(ci + 8 * k) : R.cols - 1;
-    const tip = left ? i1 : i0;
-    const len = i1 - i0 || 1;
-    for (let i = i0; i <= i1; i++) {
-      const fromTip = Math.abs(i - tip) / len; // 0 at the tip, 1 at the trunk
-      const jj = j + Math.round(fromTip * len * 0.05);
-      const thick = 1 + Math.round(fromTip * 1.6);
-      for (let r = 0; r < thick; r++) paint(i, jj + r, hash2(i, jj + r, 3) > 0.8 ? BARK_DARK : r ? BARK_DARK : BARK, 0.92);
-      if (hash2(i, j, 5) < 0.07 && fromTip > 0.15) {
-        ink(i, jj - 1, left ? "/" : "\\", BARK, 0.6);
-        ink(i + (left ? 1 : -1), jj - 2, pick2(i, j), LEAF, 0.6);
-      }
-    }
-  }
-}
-
-function pick2(i, j) {
-  return hash2(i, j, 9) > 0.5 ? "&" : "*";
-}
-
-function drawRidge(r, c, a) {
-  const n = r.length;
-  for (let i = 0; i < n; i++) {
-    const y = Math.round(r[i]);
-    const yp = Math.round(r[Math.max(0, i - 1)]);
-    const yn = Math.round(r[Math.min(n - 1, i + 1)]);
-    let ch = yn < y ? "/" : yn > y ? "\\" : "_";
-    if (yp > y && yn > y) ch = "^";
-    ink(i, y, ch, c, a);
-    for (let j = y + 1; j < yn; j++) ink(i, j, "\\", c, a); // steep descent
-    for (let j = yn + 1; j < y; j++) ink(i + 1, j, "/", c, a); // steep climb
-    if (hash2(i, y, 77) < 0.25) ink(i, y + 2 + ((hash2(i, 5, 78) * 3) | 0), ".", c, a * 0.4);
-  }
-}
 
 function drawScenes(over, dt) {
   SC.tick = (simTime * 14) | 0;
@@ -3104,7 +3735,6 @@ function frame(now) {
   if (!throttled && frameCost > 11) throttled = true;
   else if (throttled && frameCost < 6) throttled = false;
 }
-
 /* =========================================================================
    Clock
    ========================================================================= */

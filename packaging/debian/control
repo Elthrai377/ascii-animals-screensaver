@@ -9,9 +9,9 @@ Installed-Size: @SIZE@
 Maintainer: @MAINTAINER@
 Homepage: https://github.com/Elthrai377/ascii-animals-screensaver
 Description: screensaver with pixel and ASCII animals behind a big clock
- Butterflies, koi, jellyfish, dragonflies, frogs, cranes and crabs drift
- across the screen, drawn as tinted pixels and ASCII glyphs, behind a large
- clock and the date.
+ Butterflies, koi, jellyfish, dragonflies, frogs, cranes, fish, dragons and
+ bats drift across the screen, drawn as tinted pixels and ASCII glyphs, behind
+ a large clock and the date.
  .
  A small idle watcher starts it after a few minutes without input (GNOME,
  Wayland or X11). Any key, click or mouse movement closes it.

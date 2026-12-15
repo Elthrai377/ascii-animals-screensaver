@@ -12,16 +12,20 @@ This project is an adaptation of the Chrome extension
 developed by [Pawan-webdeveloper](https://github.com/Pawan-webdeveloper) and
 released under the MIT License.
 
-The seven animations of the original extension (butterflies, koi, jellyfish,
-dragonflies, frogs, cranes and crabs) are included without modification. Six
-animals were added later from a modified version of the extension: dragons,
-owls, bats, shoals of small fish, wolves and bears. The search bar has been
-removed and the clock has been enlarged.
+The nine animals of the extension are included with their drawings,
+interactions and scenery: butterflies, koi, jellyfish, dragonflies, frogs,
+cranes, fish, dragons and bats. The search bar has been removed and the clock
+has been enlarged.
 
-Each animal is shown in its own ASCII setting, such as a meadow, a pond, a beach,
-mountains, a cave or a forest. Colours follow the time of day, and blurred
-animals add depth to the scene. Both the scenery and the colour changes can be turned
-off.
+Each animal is shown in its own ASCII setting, such as a night meadow, a
+moonlit pond, a marsh, a reef, a forest seen from above or a full moon. In the
+settings window, clicking empty space triggers the animal's interaction: grow a
+flower for the butterflies, feed the koi, send a ring of light through the
+jellyfish, leave a dewdrop for the dragonflies, toss a fly to the frogs, gather
+the cranes in a V, set the forest alight with the dragons, light a lantern for
+the bats or drop a fishing hook for the fish. Colours follow the time of day,
+and blurred animals add depth to the scene. Both the scenery and the colour
+changes can be turned off.
 
 ## Compatibility
 
