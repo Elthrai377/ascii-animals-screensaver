@@ -1,92 +1,55 @@
 # ASCII Animals Screensaver
 
-A screensaver for the GNOME desktop environment. Animals drawn with pixels and
-ASCII characters move across the screen, behind a clock and the date.
+A screensaver for the GNOME desktop environment: eighteen pixel and ASCII
+animals, each in its own scenery, behind a clock and the date.
 
-<img src="docs/screenshots/saver.jpeg" alt="Screenshot of the screensaver: pixel koi behind the clock and the date" width="800" />
+<img src="docs/screenshots/saver.jpeg" alt="The screensaver: pixel jellyfish rising behind the clock and the date" width="800" />
 
-## Origin
+The animals come from the
+[ASCII Animals New Tab](https://github.com/Elthrai377/Ascii-Animals-extension#gallery)
+extension, where all of them can be previewed. It is a fork of the
+[original extension](https://github.com/Pawan-webdeveloper/Ascii-Animals-extension)
+by Pawan-webdeveloper.
 
-This project is an adaptation of the Chrome extension
-[ASCII Animals New Tab](https://github.com/Pawan-webdeveloper/Ascii-Animals-extension),
-developed by [Pawan-webdeveloper](https://github.com/Pawan-webdeveloper) and
-released under the MIT License.
+## Installation
 
-The nine animals of the extension are included with their drawings,
-interactions and scenery: butterflies, koi, jellyfish, dragonflies, frogs,
-cranes, fish, dragons and bats. The search bar has been removed and the clock
-has been enlarged.
+1. Download the `.deb` file from the
+   [latest release](https://github.com/Elthrai377/ascii-animals-screensaver/releases/latest).
+2. In the folder that contains it, run:
+   ```bash
+   sudo apt install ./ascii-animals-screensaver_*_all.deb
+   ```
+3. Open **ASCII Animals Screensaver** from the applications menu once. The
+   screensaver then starts automatically at each login.
 
-Each animal is shown in its own ASCII setting, such as a night meadow, a
-moonlit pond, a marsh, a reef, a forest seen from above or a full moon. In the
-settings window, clicking empty space triggers the animal's interaction: grow a
-flower for the butterflies, feed the koi, send a ring of light through the
-jellyfish, leave a dewdrop for the dragonflies, toss a fly to the frogs, gather
-the cranes in a V, set the forest alight with the dragons, light a lantern for
-the bats or drop a fishing hook for the fish. Colours follow the time of day,
-and blurred animals add depth to the scene. Both the scenery and the colour
-changes can be turned off.
-
-## Compatibility
+To update, install the new `.deb` file in the same way. To uninstall, run
+`sudo apt remove ascii-animals-screensaver`.
 
 | System | Status |
 | --- | --- |
 | Debian 13 with GNOME | Tested |
 | Ubuntu 24.04 with GNOME | Installation verified; not tested in a desktop session |
-| Other desktop environments (KDE Plasma, Cinnamon, Xfce, etc.) | Can be installed; automatic start is not supported |
-
-## Installation
-
-1. Download the `.deb` file from the
-   [latest release page](https://github.com/Elthrai377/ascii-animals-screensaver/releases/latest).
-2. Open a terminal in the folder that contains the file and run the following
-   command:
-   ```bash
-   sudo apt install ./ascii-animals-screensaver_*_all.deb
-   ```
-   The required dependencies are installed automatically.
-3. Launch **ASCII Animals Screensaver** from the applications menu to enable
-   the screensaver. It is then enabled automatically each time you log in.
+| Other desktop environments | Can be installed; automatic start is not supported |
 
 ## Usage
 
-The screensaver appears after three minutes of inactivity. It closes as soon as
-a key is pressed, a mouse button is clicked or the mouse is moved.
+The screensaver appears after three minutes of inactivity and closes on any key,
+click or mouse movement. It does not appear while a video is playing or while the
+session is locked.
 
-It does not appear while an application prevents the screen from going idle,
-for example during video playback, or while the session is locked.
+<img src="docs/screenshots/settings.jpeg" alt="The settings window, with the animal menu open on the left and the settings on the right" width="800" />
 
-The **ASCII Animals Screensaver** application lets you configure:
+The application sets the delay, the animal (chosen or random), the clock, the
+language (English or French) and the appearance. In this window, clicking empty
+space triggers the animal's interaction.
 
-- the idle delay before the screensaver appears;
-- the animal displayed, or a random choice, and how often it changes;
-- the language (English or French) and the time format (12-hour or 24-hour);
-- the appearance and movement of the animals, the scenery, and whether the
-  colours follow the time of day.
-
-## Notes
-
-- By default, GNOME turns the screen off after five minutes of inactivity
-  (**Settings › Power › Screen Blank**). The screensaver delay must be shorter
-  than this value; otherwise, the screensaver never appears.
-- The screensaver does not lock the session: it closes without asking for a
-  password. Locking remains handled by GNOME.
-
-## Updating and uninstalling
-
-To update the application, install the new `.deb` file using the procedure
-described above.
-
-To uninstall it, run the following command:
-
-```bash
-sudo apt remove ascii-animals-screensaver
-```
+- GNOME turns the screen off after five minutes by default (**Settings › Power ›
+  Screen Blank**). The delay must be shorter, or the screensaver never appears.
+- The screensaver does not lock the session. Locking remains handled by GNOME.
+- If the animation is slow, increase **Cell size**.
 
 ## License
 
-This project is released under the [MIT License](LICENSE). The original code is
-© 2026 Pawan-webdeveloper; the adaptation is © 2026 Elthrai377.
-
-The [Geist and Geist Mono](https://vercel.com/font) fonts are © Vercel and
-released under the SIL Open Font License 1.1.
+[MIT](LICENSE). Original code © 2026 Pawan-webdeveloper; adaptation © 2026
+Elthrai377. [Geist and Geist Mono](https://vercel.com/font) are © Vercel, under
+the SIL Open Font License 1.1.

@@ -13,7 +13,7 @@
 }
 
 :root {
-  --bg: #0a0c11;
+  --bg: #000;
   --text: #eef1f7;
   --muted: rgba(226, 232, 245, 0.56);
   --faint: rgba(226, 232, 245, 0.34);
@@ -156,70 +156,113 @@ html[data-mode="saver"] .masthead {
   z-index: 5;
 }
 
-.picker {
+.animal-select {
   pointer-events: auto;
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-}
-
-.picker .thumb {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 1px 4px rgba(0, 0, 0, 0.35);
-  transition:
-    translate 380ms cubic-bezier(0.3, 1.25, 0.5, 1),
-    width 380ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  left: 14px;
+  top: 0;
 }
 
-.picker button {
-  position: relative;
+.animal-toggle {
+  height: 26px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 26px;
-  padding: 0 11px 0 10px;
-  border: 0;
+  gap: 8px;
+  padding: 0 10px 0 11px;
   border-radius: 999px;
-  background: none;
-  color: var(--muted);
+  color: rgba(238, 241, 247, 0.88);
   font-size: 12.5px;
   font-weight: 450;
-  letter-spacing: 0.005em;
   white-space: nowrap;
-  transition: color 160ms ease;
+  box-sizing: content-box;
 }
 
-.picker button:hover {
-  color: rgba(238, 241, 247, 0.85);
+.animal-toggle:hover,
+.animal-toggle[aria-expanded="true"] {
+  color: var(--text);
+  border-color: var(--line-strong);
 }
 
-.picker button[aria-checked="true"] {
+.animal-toggle .caret {
+  color: var(--muted);
+  transition: rotate 180ms ease;
+}
+
+.animal-toggle[aria-expanded="true"] .caret {
+  rotate: 180deg;
+}
+
+.animal-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 190px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 14px;
+  --glass-bg: rgba(14, 16, 23, 0.78);
+  --blur: 14px;
+  outline: none;
+  animation: tweaks-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.animal-menu[hidden] {
+  display: none;
+}
+
+.animal-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 8px 0 11px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.animal-option.active {
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text);
 }
 
-.picker button:focus-visible,
+.animal-menu:focus-visible .animal-option.active {
+  box-shadow: inset 0 0 0 1px rgba(120, 170, 255, 0.6);
+}
+
+.animal-option[aria-selected="true"] {
+  color: var(--text);
+}
+
+.animal-option .name {
+  flex: 1;
+}
+
+.animal-option[aria-selected="true"] .name::after {
+  content: " ✓";
+  color: var(--muted);
+}
+
+.animal-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--swatch);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--swatch) 45%, transparent));
+}
+
+.animal-toggle:focus-visible,
 .tweaks-toggle:focus-visible,
 .pill:focus-visible,
 .choice button:focus-visible,
 .action:focus-visible {
   outline: 2px solid rgba(120, 170, 255, 0.7);
   outline-offset: 1px;
-}
-
-.picker .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: 0 0 6px var(--swatch);
 }
 
 .tweaks-toggle {
@@ -288,8 +331,10 @@ html[data-mode="settings"].tweaks-open .stage {
   font-size: clamp(13px, 0.9vw + 0.6vh, 22px);
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--muted);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  color: rgba(238, 241, 247, 0.82);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.85),
+    0 1px 14px rgba(0, 0, 0, 0.9);
 }
 
 .time {
@@ -629,19 +674,6 @@ html[data-mode="settings"].tweaks-open .stage {
 
 .action:hover {
   background: #fff;
-}
-
-@media (max-width: 760px) {
-  .picker button {
-    padding: 0 8px;
-  }
-  .picker button span:last-child {
-    display: none;
-  }
-  .picker button .dot {
-    width: 9px;
-    height: 9px;
-  }
 }
 
 @media (max-width: 900px) {

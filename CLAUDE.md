@@ -18,9 +18,9 @@ web/screensaver.js              animals + rendering + clock + settings
 web/screensaver.css             styles (glass, clock, panel)
 web/fonts/                      Geist, Geist Mono (OFL, do not modify)
 data/*.desktop                  menu entry + daemon autostart
-data/icons/hicolor/             icons from the extension
+data/icons/hicolor/             icons (16 to 512 px): the extension's blue butterfly
 packaging/debian/               control and copyright for the .deb
-docs/screenshots/               README screenshot (Chrome, 1600×900)
+docs/screenshots/               README screenshots (Chrome)
 .github/                        release workflow and release notes
 Makefile                        run, settings, check, install, deb
 ```
@@ -75,33 +75,38 @@ The launcher only reads `enabled` and `idleMinutes` from the settings.
 
 ### Web page (`web/screensaver.js`)
 
-Sections in order: math helpers, `ANIMALS` (nine animals copied from the
-extension's redesigned set: butterflies, koi, jellyfish, dragonflies, frogs,
-cranes, dragons, bats and shoal/Fish) and their interaction helpers, bridge +
-settings, EN/FR text (`STRINGS`), rendering and simulation, light and scenery,
-clock, saver mode, animal picker, settings panel, boot.
+Sections in order: math helpers, `ANIMALS` (the extension's eighteen) and their
+interaction helpers, bridge + settings, EN/FR text (`HINTS`, `STRINGS`),
+rendering and simulation, light and scenery, clock, saver mode, animal picker,
+settings panel, boot.
 
-The animals, rendering, simulation, light and scenery sections are copied from
-the extension (`../ascii-animals-extension/newtab.js`, from `const ANIMALS` to
-the end of `frame`), minus its `switchAnimal` and extension-only UI, plus the
-screensaver's `showHint()`/`hideHint()` calls, dark background, host bridge and
-clock/settings. The rendering section holds the scenery (`SCENES`, one per
-animal, toggled by `settings.scenery`), the day/night tint (`updateLight`,
-called from `updateClock`, toggled by `settings.daylight`), and the blurred
-animals: in front on the `#bokeh` canvas, or far behind (`backBokeh`) in
-`drawFarLayer`. Clicks reach the animals through their `onTap`, `steer`,
-`tick`, `under`, `over` and `reset` hooks.
+Two blocks are copied as they are from the extension
+(`../ascii-animals-extension/newtab.js`):
 
-- The animal design is the extension's current one, not the original 7.
-  Replacing it again means copying the `ANIMALS`/helpers block from
-  `../ascii-animals-extension/newtab.js` and updating the French text and hints.
-  Adding an animal = an entry in `ANIMALS` (with `hint`), its text in
-  `STRINGS.fr.animals`, a scene in `SCENES`, and a `reset()` hook if it owns
-  interaction state.
+1. from `const TAU` up to `const ANIMAL_BY_ID` (helpers, animals, interactions);
+2. from `const world =` to the end of `frame` (rendering, simulation, light,
+   scenery), minus `switchAnimal`, plus `showHint()` at the end of `showAnimal`
+   and `hideHint()` at the top of `tap`.
+
+`ANIMAL_ICONS` and the picker (`setupPicker`, `.animal-*` in the CSS) also come
+from the extension, with translated labels.
+
+The rendering section holds the scenery (`SCENES`, one per animal, toggled by
+`settings.scenery`) and the day/night tint (`updateLight`, called from
+`updateClock`, toggled by `settings.daylight`). Whatever doesn't move in a scene
+is painted once into a backdrop (`bake`). Clicks reach the animals through their
+`onTap`, `steer`, `tick`, `under`, `over` and `reset` hooks.
+
+- The animals are designed in the extension, never here. To update them, copy
+  the two blocks above again. A new animal also needs its hint in `HINTS`, its
+  text in `STRINGS.fr.animals` and its icon in `ANIMAL_ICONS`.
 - `TUNE_VERSION` (2) discards direction/spread values saved for the old
   drawings, as in the extension.
-- The screensaver keeps its own dark background (`BG = [13, 16, 22]`), glass UI
-  and clock; those are not copied from the extension.
+- `look` (2) moves cell sizes saved for the old drawings to the new default (6).
+- The background is pure black, as in the extension: the scenes are drawn for it
+  and OLED screens switch those pixels off. `BG`, `--bg` and `BG_RGBA` in the
+  launcher must stay equal.
+- No animal uses the foreground blur any more (`noBokeh`), so it has no setting.
 - The mode is set on `<html data-mode>`. The CSS hides all UI unless the mode
   is `settings`, so it never flashes on the screensaver.
 - All visible text goes through `t(key)` and exists in both `en` and `fr`.

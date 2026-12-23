@@ -9,7 +9,7 @@ DESTDIR    ?=
 SHARE      := $(DESTDIR)$(PREFIX)/share
 WEB_FILES  := web/index.html web/screensaver.css web/screensaver.js
 FONT_FILES := $(wildcard web/fonts/*)
-ICON_SIZES := 16 32 48 128
+ICON_SIZES := 16 32 48 64 128 256 512
 
 DEB_ROOT   := build/deb
 DEB_FILE   := dist/$(NAME)_$(VERSION)_all.deb
